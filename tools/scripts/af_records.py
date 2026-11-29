@@ -15,6 +15,7 @@ Usage examples:
 """
 
 import argparse
+import contextlib
 import datetime
 import hashlib
 import json
@@ -23,6 +24,7 @@ import re
 import secrets
 import subprocess
 import sys
+import time
 
 BASE32 = "0123456789abcdefghjkmnpqrstvwxyz"  # Crockford base32 (no i, l, o, u)
 
@@ -33,6 +35,41 @@ def utc_now():
 
 def resolve_output_dir(af_dir):
     return os.path.join(os.path.dirname(af_dir), "agentflow_output")
+
+
+@contextlib.contextmanager
+def af_file_lock(af_dir, timeout_sec=10.0):
+    """Cross-platform atomic lockfile so concurrent agents never interleave writes."""
+    lock_path = os.path.join(af_dir, ".write.lock")
+    deadline = time.time() + timeout_sec
+    fd = None
+    while True:
+        try:
+            fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, f"{os.getpid()}".encode("ascii"))
+            break
+        except FileExistsError:
+            try:
+                if time.time() - os.path.getmtime(lock_path) > 30:
+                    os.unlink(lock_path)
+                    continue
+            except OSError:
+                pass
+            if time.time() >= deadline:
+                raise TimeoutError(f"Timed out waiting for lock {lock_path}")
+            time.sleep(0.05)
+    try:
+        yield
+    finally:
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        try:
+            os.unlink(lock_path)
+        except OSError:
+            pass
 
 
 def next_seq_id(af_dir, prefix, slug):
@@ -544,19 +581,20 @@ def cmd_decision(af_dir, args):
             f"<!-- id: {did} | type: {args.type} | status: {args.status} | approved_by: {owner} | ts: {ts} -->\n"
             f"- **{did}: {args.title}** — Chosen: {args.chosen}. Reason: {args.reason}. Approved by `{owner}`.\n\n"
         )
-        txt = ""
-        if os.path.isfile(notes_path):
-            with open(notes_path, "r", encoding="utf-8-sig", errors="replace") as fh:
-                txt = fh.read()
-        if "## Decisions" in txt:
-            txt = txt.replace("## Decisions\n\n", f"## Decisions\n\n{entry}", 1)
-            if entry not in txt:
-                txt = txt.replace("## Decisions\n", f"## Decisions\n\n{entry}", 1)
-        else:
-            txt = (txt.rstrip() + f"\n\n## Decisions\n\n{entry}").lstrip()
         os.makedirs(out_dir, exist_ok=True)
-        with open(notes_path, "w", encoding="utf-8") as fh:
-            fh.write(txt)
+        with af_file_lock(af_dir):
+            txt = ""
+            if os.path.isfile(notes_path):
+                with open(notes_path, "r", encoding="utf-8-sig", errors="replace") as fh:
+                    txt = fh.read()
+            if "## Decisions" in txt:
+                txt = txt.replace("## Decisions\n\n", f"## Decisions\n\n{entry}", 1)
+                if entry not in txt:
+                    txt = txt.replace("## Decisions\n", f"## Decisions\n\n{entry}", 1)
+            else:
+                txt = (txt.rstrip() + f"\n\n## Decisions\n\n{entry}").lstrip()
+            with open(notes_path, "w", encoding="utf-8") as fh:
+                fh.write(txt)
         print(json.dumps({"decision": did, "approved_by": owner, "file": "agentflow_output/NOTES.md"}))
         return
 
