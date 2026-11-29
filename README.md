@@ -16,7 +16,7 @@ Everything is **Markdown**. No database, no network calls, no telemetry. Works i
 | Over-engineering | Simplicity gate + Complexity Budget |
 | Editing unrelated code | Edit Manifest: anything not listed is forbidden |
 | Weakening tests | Test-integrity rules + independent reviewer re-runs commands |
-| Losing context between sessions | Event log + rebuildable `STATE.md` + handoff records |
+| Losing context between sessions | Consolidated `agentflow_output/` ledgers + rebuildable `STATE.md` |
 
 **Honest limit:** only Tier 2 (hooks/CI) can technically block an edit. Instruction-level rules can
 be bypassed by an agent with unrestricted file access; user-owned commits, independent review, and
@@ -53,18 +53,18 @@ Open a **brand-new clean AI session**, paste the generated loop prompt, and the 
 
 ## Live HTML Project Status Dashboard
 
-Every installed project gets a self-contained visual dashboard at `.agentflow/report.html` powered by `.agentflow/report.js` (zero dependencies, works offline):
+Every installed project gets a self-contained visual dashboard at `report.html` (in the project root) powered by `.agentflow/report.js` (zero dependencies, works offline):
 - **MVPs & User Stories:** Completion progress by MVP wave (`MVP-1` / MoSCoW) and status donut/pie charts
 - **Timings & Tokens:** Grouped bar charts comparing estimated vs actual duration and approximate token consumption per ticket
-- **Quality & Activity:** Verification (`V-*`), review (`R-*`), blocker/risk counters, rework rate, and searchable ticket table
+- **Quality & Activity:** Inline verification, review, blocker/risk counters, rework rate, and searchable ticket table
 - Refresh anytime with `node .agentflow/report.js` or `agentflow report .`
 
 ## Token-Saving Python Automation Scripts & Safety
 
 Every installed project receives zero-dependency Python helpers in `.agentflow/scripts/` (plus optional POSIX `.git/hooks/` via `--hooks`):
 - `.agentflow/scripts/af_records.py` — `env-probe`, single/batch `req` & `ticket`, `plan` (manifest), `start`, `question`, `decision`, `approval`, `state-rebuild`
-- `.agentflow/scripts/af_test_runner.py` — `scaffold` starter tests, `verify` (tests + evidence + `V-*.md`), `diff-check` (manifest + secret/debug hygiene), and `smoke` (HTTP / artifact / DOM smoke probe)
-- `.agentflow/scripts/af_gate_runner.py` — deterministic `next` router, `coverage` (`traceability.md`), `check-gate`, `advance-gate`, `close-ticket`, and `commit` (built-in secret scan + `[T-xxxx]` tag)
+- `.agentflow/scripts/af_test_runner.py` — `scaffold` starter tests, `verify` (inline verification + evidence), `diff-check` (manifest + secret/debug hygiene), and `smoke` (HTTP / artifact / DOM smoke probe)
+- `.agentflow/scripts/af_gate_runner.py` — deterministic `next` router, `coverage` (`traceability.md`), `check-gate`, `advance-gate`, `close-ticket`, and `commit` (built-in secret scan + `[T-xxx]` tag)
 
 ## Repository layout
 
@@ -72,10 +72,8 @@ Every installed project receives zero-dependency Python helpers in `.agentflow/s
 bin/
   agentflow.js        zero-dependency Node CLI (init, install, build, report, loop, doctor, validate, uninstall)
 src/
-  format-spec.md      authoritative record schema (front matter, IDs, timestamps)
+  format-spec.md      authoritative record schema (IDs, timestamps)
   init/               policy + state files installed into a project's .agentflow/
-  templates/          one Markdown template per record type
-  commands/           55 command prompt files (/af-*)
   skills/             38 skills (router, python-script-automation, clean-context-build-loop, project-status-dashboard, frontend-and-ui-craft, ...)
   adapters/           AGENTS.md / CLAUDE.md / antigravity / generic fallback (managed blocks)
   profiles/           per-project-type question banks and defaults (7 profiles)
@@ -91,6 +89,14 @@ tools/
   agentflow-gate.js   pre-edit gate checker
 ```
 
+## Project output layout (`agentflow_output/`)
+
+All project records live in one visible `agentflow_output/` folder (with plain-English sequential IDs like `T-001-...`, `REQ-001-...`, `D-001-...`):
+- `agentflow_output/ACTIVE.md` — active & ready tickets with inline manifest, approval, verification, and review
+- `agentflow_output/ARCHIVE.md` — completed tickets (summary table + expandable details)
+- `agentflow_output/NOTES.md` — requirements, decisions, environment facts, Q&A, lessons, blockers, risks, waivers
+- `report.html` — live HTML dashboard in the project root
+
 ## Core commands (8 of 54)
 
 `/af-start` `/af-next` `/af-ask` `/af-ticket` `/af-verify` `/af-done` `/af-status` `/af-help`
@@ -103,7 +109,7 @@ tools/
 
 ## Status
 
-- v1.0.0 — protocol, templates, commands, skills, adapters, profiles, docs, installer, validator.
+- v1.0.0 — consolidated `agentflow_output/` ledgers, root `report.html`, 8 core `/af-*` stubs, skills, adapters, profiles, docs, installer, validator.
 - Licensed **MIT** (owner decision 2026-11-17, `LICENSE`).
 - Pending before publishing: real-agent eval runs (≥3 per scenario, ≥2 agents incl. a weaker
   model) and compatibility-matrix cells marked verified.

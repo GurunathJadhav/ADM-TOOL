@@ -19,6 +19,7 @@ Usage:
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -37,27 +38,36 @@ def list_md(d):
 
 def check_gate_conditions(af_dir):
     failures = []
-    # 1. Open blocking questions
-    for q in list_md(os.path.join(af_dir, "questions")):
-        meta, body = af_records.parse_front_matter(q)
-        if str(meta.get("blocking")).lower() == "true" and "## Verbatim answer" not in body:
-            failures.append(f"Open blocking question: {meta.get('id', os.path.basename(q))}")
+    if af_records.is_consolidated(af_dir):
+        notes_path = os.path.join(af_records.resolve_output_dir(af_dir), "NOTES.md")
+        if os.path.isfile(notes_path):
+            with open(notes_path, "r", encoding="utf-8-sig", errors="replace") as fh:
+                nraw = fh.read()
+            for qm in re.finditer(r"<!--\s*id:\s*(Q-[^\s|]+)\s*\|[^>]*blocking:\s*true[^>]*status:\s*open[^>]*-->", nraw, re.I):
+                failures.append(f"Open blocking question: {qm.group(1)}")
+            for rm in re.finditer(r"<!--\s*id:\s*(REQ-[^\s|]+)\s*\|[^>]*status:\s*proposed[^>]*-->", nraw, re.I):
+                failures.append(f"Unbaselined requirement: {rm.group(1)}")
+            for bm in re.finditer(r"<!--\s*id:\s*(B-[^\s|]+)\s*\|[^>]*status:\s*open[^>]*-->", nraw, re.I):
+                failures.append(f"Open blocker: {bm.group(1)}")
+    else:
+        # 1. Open blocking questions
+        for q in list_md(os.path.join(af_dir, "questions")):
+            meta, body = af_records.parse_front_matter(q)
+            if str(meta.get("blocking")).lower() == "true" and "## Verbatim answer" not in body:
+                failures.append(f"Open blocking question: {meta.get('id', os.path.basename(q))}")
 
-    # 2. Unbaselined requirements
-    req_ids = set()
-    for r in list_md(os.path.join(af_dir, "requirements")):
-        meta, _ = af_records.parse_front_matter(r)
-        st = str(meta.get("status", "")).lower()
-        if st == "proposed":
-            failures.append(f"Unbaselined requirement: {meta.get('id', os.path.basename(r))}")
-        if st not in ("dropped", "descoped", "deprecated") and meta.get("id"):
-            req_ids.add(meta["id"])
+        # 2. Unbaselined requirements
+        for r in list_md(os.path.join(af_dir, "requirements")):
+            meta, _ = af_records.parse_front_matter(r)
+            st = str(meta.get("status", "")).lower()
+            if st == "proposed":
+                failures.append(f"Unbaselined requirement: {meta.get('id', os.path.basename(r))}")
 
-    # 3. Open blockers
-    for b in list_md(os.path.join(af_dir, "blockers")):
-        meta, _ = af_records.parse_front_matter(b)
-        if str(meta.get("status", "open")).lower() != "resolved":
-            failures.append(f"Open blocker: {meta.get('id', os.path.basename(b))}")
+        # 3. Open blockers
+        for b in list_md(os.path.join(af_dir, "blockers")):
+            meta, _ = af_records.parse_front_matter(b)
+            if str(meta.get("status", "open")).lower() != "resolved":
+                failures.append(f"Open blocker: {meta.get('id', os.path.basename(b))}")
 
     # 4. Unverified step in STATE.md
     state_path = os.path.join(af_dir, "STATE.md")
@@ -96,6 +106,17 @@ def cmd_advance_gate(af_dir, args):
 
     proj_id, owner, _ = af_records.read_project_info(af_dir)
     ts = af_records.utc_now()
+    if af_records.is_consolidated(af_dir):
+        aid = af_records.next_seq_id(af_dir, "A", f"gate-{args.to}")
+        entry = f"<!-- id: {aid} | approved_by: {owner} | ts: {ts} -->\n- **{aid} (Gate -> {args.to}):** \"{args.quote}\" — Approved by `{owner}`.\n\n"
+        af_records.append_notes_section(af_dir, "Approvals", entry)
+        af_records.rebuild_state(af_dir, phase=args.to, next_action="/af-next")
+        if args.to == "implementation":
+            run_optional_node_tool(af_dir, "build.js")
+        run_optional_node_tool(af_dir, "report.js")
+        print(json.dumps({"advanced_to": args.to, "approval": aid, "approved_by": owner, "file": "agentflow_output/NOTES.md"}))
+        return
+
     aid = af_records.rand_id("A", f"gate-{args.to}")
     adir = os.path.join(af_dir, "approvals")
     os.makedirs(adir, exist_ok=True)
@@ -122,6 +143,55 @@ def cmd_close_ticket(af_dir, args):
     if not tpath:
         print(f"Error: ticket {args.ticket} not found", file=sys.stderr)
         sys.exit(2)
+
+    if af_records.is_consolidated(af_dir):
+        out_dir = af_records.resolve_output_dir(af_dir)
+        act_path = os.path.join(out_dir, "ACTIVE.md")
+        arch_path = os.path.join(out_dir, "ARCHIVE.md")
+        ts = af_records.utc_now()
+        with af_records.af_file_lock(af_dir):
+            with open(act_path, "r", encoding="utf-8-sig", errors="replace") as fh:
+                act_txt = fh.read()
+            pat = re.compile(rf"(<!--\s*id:\s*{re.escape(full_tid)}\s*\|[^>]*-->[\s\S]*?)(?=\r?\n<!--\s*id:|\r?\n## |\Z)")
+            m = pat.search(act_txt)
+            if not m:
+                print(f"Error: ticket block for {full_tid} not found in ACTIVE.md", file=sys.stderr)
+                sys.exit(2)
+            blk = m.group(1)
+            if "✅" not in blk and "PASS" not in blk:
+                print(f"Error: {full_tid} has no passing verification in ACTIVE.md. Run af_test_runner.py verify first.", file=sys.stderr)
+                sys.exit(1)
+            title_m = re.search(rf"^###\s*{re.escape(full_tid)}:\s*(.+)$", blk, re.M)
+            title = title_m.group(1).strip() if title_m else full_tid
+            if args.self_review and "- **Review:**" not in blk:
+                blk = blk.rstrip() + f"\n- **Review:** approved ({owner}): {args.self_review}\n"
+            closed_date = f"{ts[:4]}-{ts[4:6]}-{ts[6:8]}"
+            act_str = f"{args.actual_min}m, {args.actual_tokens}"
+            new_act = act_txt[:m.start(1)] + act_txt[m.end(1):].lstrip("\r\n")
+            with open(act_path, "w", encoding="utf-8") as fh:
+                fh.write(new_act)
+
+            arch_txt = ""
+            if os.path.isfile(arch_path):
+                with open(arch_path, "r", encoding="utf-8-sig", errors="replace") as fh:
+                    arch_txt = fh.read()
+            else:
+                arch_txt = "# Completed Tickets\n\n| ID | Title | Closed | Actual | Review |\n|---|---|---|---|---|\n\n## Detailed Records\n"
+            row = f"| {full_tid} | {title} | {closed_date} | {act_str} | approved |"
+            if "## Detailed Records" in arch_txt:
+                arch_txt = arch_txt.replace("## Detailed Records", f"{row}\n\n## Detailed Records", 1)
+            else:
+                arch_txt = arch_txt.rstrip() + f"\n{row}\n"
+            details = f"\n<!-- id: {full_tid} | status: done | closed: {ts} -->\n<details><summary>{full_tid}: {title} (approved, {closed_date})</summary>\n\n{blk}\n</details>\n"
+            arch_txt = arch_txt.rstrip() + "\n" + details
+            with open(arch_path, "w", encoding="utf-8") as fh:
+                fh.write(arch_txt)
+
+        af_records.rebuild_state(af_dir, edit_lock="locked", active_ticket="none", active_manifest="none", unverified="none", next_action="/af-next or next ticket in BUILD-BRIEF.md")
+        run_optional_node_tool(af_dir, "report.js")
+        run_optional_node_tool(af_dir, "build.js")
+        print(json.dumps({"closed_ticket": full_tid, "archived_to": "agentflow_output/ARCHIVE.md", "edit_lock": "locked"}))
+        return
 
     tmeta, _ = af_records.parse_front_matter(tpath)
     lane = str(tmeta.get("lane", "standard")).lower()
@@ -185,30 +255,65 @@ def cmd_close_ticket(af_dir, args):
 
 def cmd_coverage(af_dir):
     reqs = {}
-    for rf in list_md(os.path.join(af_dir, "requirements")):
-        rm, _ = af_records.parse_front_matter(rf)
-        st = str(rm.get("status", "")).lower()
-        if st in ("dropped", "descoped", "deprecated"):
-            continue
-        rid = rm.get("id") or os.path.basename(rf)[:-3]
-        reqs[rid] = {"priority": rm.get("moscow", rm.get("priority", "must")), "title": rm.get("title", rid), "tickets": []}
-
     orphans = []
     rows = []
-    for tf in list_md(os.path.join(af_dir, "tickets")):
-        tm, _ = af_records.parse_front_matter(tf)
-        tid = tm.get("id") or os.path.basename(tf)[:-3]
-        links = tm.get("req_links") or []
-        if isinstance(links, str):
-            links = [links]
-        matched = False
-        for r in links:
-            if r in reqs:
-                reqs[r]["tickets"].append(tid)
-                matched = True
-        if not matched:
-            orphans.append(tid)
-        rows.append((", ".join(links) or "none", tid, tm.get("lane", "standard"), tm.get("size", "S"), tm.get("mvp", "MVP-1")))
+    if af_records.is_consolidated(af_dir):
+        out_dir = af_records.resolve_output_dir(af_dir)
+        notes_path = os.path.join(out_dir, "NOTES.md")
+        if os.path.isfile(notes_path):
+            with open(notes_path, "r", encoding="utf-8-sig", errors="replace") as fh:
+                nraw = fh.read()
+            for rm in re.finditer(r"<!--\s*id:\s*(REQ-[^\s|]+)\s*\|\s*priority:\s*([^\s|]+)\s*\|\s*status:\s*([^\s|]+)(?:[^>]*)-->\s*\r?\n-\s*\*\*[^*]+:\*\*\s*(.+)", nraw):
+                st = rm.group(3).lower()
+                if st in ("dropped", "descoped", "deprecated"):
+                    continue
+                rid = rm.group(1)
+                reqs[rid] = {"priority": rm.group(2).lower(), "title": rm.group(4).strip()[:80], "tickets": []}
+        for fn in ("ACTIVE.md", "ARCHIVE.md"):
+            fp = os.path.join(out_dir, fn)
+            if not os.path.isfile(fp):
+                continue
+            with open(fp, "r", encoding="utf-8-sig", errors="replace") as fh:
+                traw = fh.read()
+            for tm in re.finditer(r"<!--\s*id:\s*(T-[^\s|]+)\s*\|[^>]*-->([\s\S]*?)(?=\r?\n<!--\s*id:|\r?\n## |\r?\n</details>|\Z)", traw):
+                tid = tm.group(1)
+                blk = tm.group(2)
+                req_m = re.search(r"\*\*Req:\*\*\s*([^\r\n]+)", blk)
+                links = [r.strip() for r in (req_m.group(1).split(",") if req_m else []) if r.strip() and r.strip() != "none"]
+                matched = False
+                for r in links:
+                    for full_r in reqs:
+                        if full_r == r or full_r.startswith(r + "-"):
+                            reqs[full_r]["tickets"].append(tid)
+                            matched = True
+                if not matched and fn == "ACTIVE.md":
+                    orphans.append(tid)
+                lane_m = re.search(r"\*\*Lane:\*\*\s*([^\s|]+)", blk)
+                size_m = re.search(r"\*\*Size:\*\*\s*([^\s|]+)", blk)
+                rows.append((", ".join(links) or "none", tid, lane_m.group(1) if lane_m else "standard", size_m.group(1) if size_m else "M", "MVP-1"))
+    else:
+        for rf in list_md(os.path.join(af_dir, "requirements")):
+            rm, _ = af_records.parse_front_matter(rf)
+            st = str(rm.get("status", "")).lower()
+            if st in ("dropped", "descoped", "deprecated"):
+                continue
+            rid = rm.get("id") or os.path.basename(rf)[:-3]
+            reqs[rid] = {"priority": rm.get("moscow", rm.get("priority", "must")), "title": rm.get("title", rid), "tickets": []}
+
+        for tf in list_md(os.path.join(af_dir, "tickets")):
+            tm, _ = af_records.parse_front_matter(tf)
+            tid = tm.get("id") or os.path.basename(tf)[:-3]
+            links = tm.get("req_links") or []
+            if isinstance(links, str):
+                links = [links]
+            matched = False
+            for r in links:
+                if r in reqs:
+                    reqs[r]["tickets"].append(tid)
+                    matched = True
+            if not matched:
+                orphans.append(tid)
+            rows.append((", ".join(links) or "none", tid, tm.get("lane", "standard"), tm.get("size", "S"), tm.get("mvp", "MVP-1")))
 
     uncovered = [rid for rid, info in reqs.items() if not info["tickets"]]
     pct = round(((len(reqs) - len(uncovered)) / len(reqs)) * 100) if reqs else 100

@@ -8,26 +8,20 @@ project rules are preserved; conflicts are listed for you to decide.
 
 1. **Dry run (optional):** list what will be created. Nothing below touches existing files except
    the managed blocks in step 4.
-2. **Create `.agentflow/`** in the project root with these subdirectories:
-   `questions/ events/ decisions/ tickets/ manifests/ baselines/ verifications/ approvals/ claims/
-   blockers/ reviews/ requirements/ glossary/ risks/ lessons/ environment/ waivers/ evidence/
-   handoff/ spikes/ private/(gitignored) profiles/ stacks/ skills/ commands/ templates/`
+2. **Create `.agentflow/` and `agentflow_output/`** in the project root:
+   - `.agentflow/skills/` and `.agentflow/scripts/`
+   - `agentflow_output/ACTIVE.md`, `agentflow_output/ARCHIVE.md`, `agentflow_output/NOTES.md`
 3. **Copy framework files** from this repository into `.agentflow/`:
    - `src/init/*.md` → `.agentflow/` (project.md, gates.md, lanes.md, safety.md, protected.md,
      workflow-map.md, STATE.md, CHEATSHEET.md)
-   - `src/templates/*` → `.agentflow/templates/`
    - `src/skills/*` → `.agentflow/skills/`
-   - `src/commands/*` → `.agentflow/commands/`
    Skip any file that already exists in the target — project copies override shared ones (and the
    override is visible/logged).
-4. **Adapters (managed blocks only):** append to `AGENTS.md` (and optionally `CLAUDE.md`) the block
-   from `src/adapters/AGENTS.md`, wrapped in
-   `<!-- agentflow:begin v1.0.0 -->` … `<!-- agentflow:end -->`.
-   This is the one permitted automated edit to those files. If a block already exists, update only
-   that block. Never overwrite your own rules.
-5. **Gitignore:** ensure `.agentflow/private/` and large raw `evidence/` files are ignored. Warn:
-   committed records can contain business-sensitive requirements — public repos need a review of
-   `requirements/`, `decisions/`, `evidence/` first.
+4. **Adapters & core slash commands:** append to `AGENTS.md` (and `CLAUDE.md`) the managed block
+   from `src/adapters/AGENTS.md`, wrapped in `<!-- agentflow:begin v1.0.0 -->` … `<!-- agentflow:end -->`.
+   Generate lightweight `.agents/skills/af-*/SKILL.md` stubs for the 8 core commands from `workflow-map.md`, plus `report.html` in the project root.
+5. **Gitignore:** ensure `.agentflow/scripts/__pycache__/` and `*.pyc` are ignored. Warn:
+   committed records in `agentflow_output/` can contain business-sensitive requirements — review before pushing to a public repo.
 6. **Stamp the version:** `project.md` carries `framework_version`; update it on upgrades.
 
 ## Path B — Optional installer script (Python 3, zero dependencies)
@@ -40,8 +34,8 @@ python tools/install.py <project-root> --dry-run
 python tools/install.py <project-root>
 ```
 
-The script creates a fresh blank `.agentflow/`, copies templates/skills/commands where missing,
-appends managed blocks to `AGENTS.md`/`CLAUDE.md`, and adds a recommended `.gitignore` only if you
+The script creates `.agentflow/` and `agentflow_output/`, copies skills/scripts where missing,
+generates the 8 core `.agents/skills/af-*` stubs + root `report.html`, appends managed blocks to `AGENTS.md`/`CLAUDE.md`, and adds a recommended `.gitignore` only if you
 have none. Existing files are never overwritten; re-runs update only the managed block.
 
 ## After install

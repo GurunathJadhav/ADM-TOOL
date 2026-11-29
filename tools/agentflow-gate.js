@@ -75,9 +75,19 @@ function run(target, skipQuestions) {
   const qDir = path.join(afDir, "questions");
   const rDir = path.join(afDir, "requirements");
   const mDir = path.join(afDir, "manifests");
+  const notesPath = path.join(target, "agentflow_output", "NOTES.md");
 
   const openQuestions = findOpenBlockingQuestions(qDir);
   const unbasedReqs = findUnbaselinedRequirements(rDir);
+  if (fs.existsSync(notesPath)) {
+    const raw = fs.readFileSync(notesPath, "utf8").replace(/^\uFEFF/, "");
+    const qRe = /<!--\s*id:\s*(Q-[^\s|]+)\s*\|[^>]*blocking:\s*true[^>]*status:\s*open[^>]*-->/gi;
+    let qm;
+    while ((qm = qRe.exec(raw)) !== null) openQuestions.push(`${qm[1]} (agentflow_output/NOTES.md)`);
+    const rRe = /<!--\s*id:\s*(REQ-[^\s|]+)\s*\|[^>]*status:\s*proposed[^>]*-->/gi;
+    let rm;
+    while ((rm = rRe.exec(raw)) !== null) unbasedReqs.push(`${rm[1]} — status: proposed (agentflow_output/NOTES.md)`);
+  }
   const badManifests = findBadManifests(mDir);
 
   const blocked = openQuestions.length > 0 || unbasedReqs.length > 0 || badManifests.length > 0;

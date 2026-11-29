@@ -13,8 +13,8 @@
 
 ## Decisions
 
-<!-- id: D-001-licence-mit | type: two-way | status: approved | ts: 2026-11-17T15:45:00Z -->
-- **D-001-licence-mit: Publish Agentflow under the MIT licence** — Approved.
+<!-- id: D-001-licence-mit | type: two-way | status: approved | approved_by: GurunathJadhav | ts: 2026-11-17T15:45:00Z -->
+- **D-001-licence-mit: Publish Agentflow under the MIT licence** — Approved by `GurunathJadhav`.
 
 ## Environment
 

@@ -77,14 +77,35 @@ function setVerbatimAnswer(filePath, answer) {
   writeRecord(filePath, rec.frontMatter, rec.body);
 }
 
-function findOpenBlockingQuestions(qDir) {
+function findNotesOpenQuestions(notesPath) {
   const open = [];
+  if (!fs.existsSync(notesPath)) return open;
+  const raw = fs.readFileSync(notesPath, "utf8").replace(/^\uFEFF/, "");
+  const re = /(<!--\s*id:\s*(Q-[^\s|]+)\s*\|[^>]*blocking:\s*true[^>]*status:\s*open[^>]*-->)\s*\r?\n-\s*\*\*[^*]+:\*\*\s*(.+)/gi;
+  let m;
+  while ((m = re.exec(raw)) !== null) {
+    open.push({ isNotes: true, path: notesPath, marker: m[1], id: m[2], body: m[3].trim() });
+  }
+  return open;
+}
+
+function answerNotesQuestion(notesPath, q, answer, ownerName) {
+  let raw = fs.readFileSync(notesPath, "utf8");
+  const updatedMarker = q.marker.replace(/status:\s*open/i, "status: answered");
+  raw = raw.replace(q.marker, updatedMarker);
+  const lineRe = new RegExp(`(${updatedMarker.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&")}\\s*\\r?\\n-\\s*\\*\\*[^*]+:\\*\\*\\s*[^\\r\\n]+)`);
+  raw = raw.replace(lineRe, `$1 — Answered by \`${ownerName}\`: "${answer}"`);
+  fs.writeFileSync(notesPath, raw, "utf8");
+}
+
+function findOpenBlockingQuestions(qDir, notesPath) {
+  const open = findNotesOpenQuestions(notesPath);
   if (!fs.existsSync(qDir)) return open;
   for (const f of fs.readdirSync(qDir)) {
     if (!f.endsWith(".md")) continue;
     const rec = parseRecord(path.join(qDir, f));
-    if (rec.frontMatter.blocking === "true" && !rec.body.includes('## Verbatim answer')) {
-      open.push({ file: f, path: path.join(qDir, f), ...rec });
+    if (rec.frontMatter.blocking === "true" && !rec.body.includes("## Verbatim answer")) {
+      open.push({ isNotes: false, file: f, path: path.join(qDir, f), ...rec });
     }
   }
   return open;
@@ -130,6 +151,7 @@ function recProjectId(afDir) {
 function run(target) {
   const afDir = path.join(target, ".agentflow");
   const qDir = path.join(afDir, "questions");
+  const notesPath = path.join(target, "agentflow_output", "NOTES.md");
 
   if (!fs.existsSync(afDir)) {
     console.error(`Error: .agentflow/ not found in ${target}. Run 'agentflow install <project>' first.`);
@@ -142,22 +164,31 @@ function run(target) {
   return (async () => {
     let round = 0;
     while (true) {
-      const open = findOpenBlockingQuestions(qDir);
+      const open = findOpenBlockingQuestions(qDir, notesPath);
       if (open.length === 0) break;
       round++;
       console.log(`\n--- Agentflow question loop, round ${round} ---`);
       console.log(`${open.length} open blocking question(s). Answering the first one now.\n`);
 
       const q = open[0];
-      console.log(`File: .agentflow/questions/${q.file}`);
-      console.log(`ID: ${q.frontMatter.id}`);
-      console.log(`Category: ${q.frontMatter.category}`);
-      console.log(`Question:\n${q.body.trim()}\n`);
-      const answer = await ask("Your answer (verbatim, will be recorded): ");
+      if (q.isNotes) {
+        console.log(`File: agentflow_output/NOTES.md`);
+        console.log(`ID: ${q.id}`);
+        console.log(`Question:\n${q.body}\n`);
+        const answer = await ask("Your answer (verbatim, will be recorded): ");
+        answerNotesQuestion(notesPath, q, answer, recOwner(afDir));
+        console.log(`\nAnswer recorded for ${q.id} in agentflow_output/NOTES.md. Continuing...\n`);
+      } else {
+        console.log(`File: .agentflow/questions/${q.file}`);
+        console.log(`ID: ${q.frontMatter.id}`);
+        console.log(`Category: ${q.frontMatter.category}`);
+        console.log(`Question:\n${q.body.trim()}\n`);
+        const answer = await ask("Your answer (verbatim, will be recorded): ");
 
-      setVerbatimAnswer(q.path, answer);
-      writeAnswerEvent(afDir, q.frontMatter.id, answer);
-      console.log(`\nAnswer recorded for ${q.frontMatter.id}. Continuing...\n`);
+        setVerbatimAnswer(q.path, answer);
+        writeAnswerEvent(afDir, q.frontMatter.id, answer);
+        console.log(`\nAnswer recorded for ${q.frontMatter.id}. Continuing...\n`);
+      }
     }
 
     rl.close();

@@ -15,6 +15,7 @@ Usage examples:
 """
 
 import argparse
+import contextlib
 import datetime
 import hashlib
 import json
@@ -23,6 +24,7 @@ import re
 import secrets
 import subprocess
 import sys
+import time
 
 BASE32 = "0123456789abcdefghjkmnpqrstvwxyz"  # Crockford base32 (no i, l, o, u)
 
@@ -33,6 +35,41 @@ def utc_now():
 
 def resolve_output_dir(af_dir):
     return os.path.join(os.path.dirname(af_dir), "agentflow_output")
+
+
+@contextlib.contextmanager
+def af_file_lock(af_dir, timeout_sec=10.0):
+    """Cross-platform atomic lockfile so concurrent agents never interleave writes."""
+    lock_path = os.path.join(af_dir, ".write.lock")
+    deadline = time.time() + timeout_sec
+    fd = None
+    while True:
+        try:
+            fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, f"{os.getpid()}".encode("ascii"))
+            break
+        except FileExistsError:
+            try:
+                if time.time() - os.path.getmtime(lock_path) > 30:
+                    os.unlink(lock_path)
+                    continue
+            except OSError:
+                pass
+            if time.time() >= deadline:
+                raise TimeoutError(f"Timed out waiting for lock {lock_path}")
+            time.sleep(0.05)
+    try:
+        yield
+    finally:
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        try:
+            os.unlink(lock_path)
+        except OSError:
+            pass
 
 
 def next_seq_id(af_dir, prefix, slug):
@@ -270,7 +307,41 @@ def rebuild_state(af_dir, phase=None, edit_lock=None, active_ticket=None, active
     return state_path
 
 
+def is_consolidated(af_dir):
+    return os.path.isdir(resolve_output_dir(af_dir)) and not os.path.isdir(os.path.join(af_dir, "tickets"))
+
+
+def append_notes_section(af_dir, section_heading, entry):
+    out_dir = resolve_output_dir(af_dir)
+    os.makedirs(out_dir, exist_ok=True)
+    notes_path = os.path.join(out_dir, "NOTES.md")
+    with af_file_lock(af_dir):
+        txt = ""
+        if os.path.isfile(notes_path):
+            with open(notes_path, "r", encoding="utf-8-sig", errors="replace") as fh:
+                txt = fh.read()
+        hdr = f"## {section_heading}"
+        if hdr in txt:
+            txt = txt.replace(f"{hdr}\n\n", f"{hdr}\n\n{entry}", 1)
+            if entry not in txt:
+                txt = txt.replace(f"{hdr}\n", f"{hdr}\n\n{entry}", 1)
+        else:
+            txt = (txt.rstrip() + f"\n\n{hdr}\n\n{entry}").lstrip()
+        with open(notes_path, "w", encoding="utf-8") as fh:
+            fh.write(txt)
+    return notes_path
+
+
 def find_ticket_file(af_dir, tid):
+    if is_consolidated(af_dir):
+        act_path = os.path.join(resolve_output_dir(af_dir), "ACTIVE.md")
+        if os.path.isfile(act_path):
+            with open(act_path, "r", encoding="utf-8-sig", errors="replace") as fh:
+                txt = fh.read()
+            m = re.search(rf"<!--\s*id:\s*({re.escape(tid)}[^\s|]*)\s*\|", txt)
+            if m:
+                return act_path, m.group(1)
+        return None, tid
     tdir = os.path.join(af_dir, "tickets")
     if not os.path.isdir(tdir):
         return None, tid
@@ -283,11 +354,69 @@ def find_ticket_file(af_dir, tid):
     return None, tid
 
 
+def update_active_ticket_block(af_dir, full_tid, transform_fn):
+    """Safely transform a ticket's block in agentflow_output/ACTIVE.md under file lock."""
+    act_path = os.path.join(resolve_output_dir(af_dir), "ACTIVE.md")
+    if not os.path.isfile(act_path):
+        return False
+    with af_file_lock(af_dir):
+        with open(act_path, "r", encoding="utf-8-sig", errors="replace") as fh:
+            txt = fh.read()
+        pat = re.compile(rf"(<!--\s*id:\s*{re.escape(full_tid)}\s*\|[^>]*-->[\s\S]*?)(?=\r?\n<!--\s*id:|\r?\n## |\Z)")
+        m = pat.search(txt)
+        if not m:
+            return False
+        new_block = transform_fn(m.group(1))
+        txt = txt[:m.start(1)] + new_block + txt[m.end(1):]
+        with open(act_path, "w", encoding="utf-8") as fh:
+            fh.write(txt)
+    return True
+
+
 def cmd_ticket(af_dir, args):
     proj_id, owner, _ = read_project_info(af_dir)
     items = json.load(sys.stdin) if getattr(args, "batch_stdin", False) else [vars(args)]
     if isinstance(items, dict):
         items = [items]
+
+    if is_consolidated(af_dir):
+        out_dir = resolve_output_dir(af_dir)
+        act_path = os.path.join(out_dir, "ACTIVE.md")
+        created = []
+        with af_file_lock(af_dir):
+            txt = ""
+            if os.path.isfile(act_path):
+                with open(act_path, "r", encoding="utf-8-sig", errors="replace") as fh:
+                    txt = fh.read()
+            else:
+                txt = "# Active Work\n\n## In Progress\n*(none)*\n\n## Ready (Backlog)\n"
+            for item in items:
+                title = item["title"]
+                tid = next_seq_id(af_dir, "T", item.get("slug") or title)
+                ts = utc_now()
+                acs = item.get("ac") or ["Feature behaves per specification and passes tests + live smoke check"]
+                req_links = item.get("req") or ["none"]
+                if isinstance(req_links, str):
+                    req_links = [r.strip() for r in req_links.split(",") if r.strip()]
+                ac_lines = "\n".join(f"- AC{i}: ⬜ {ac_txt}" for i, ac_txt in enumerate(acs, 1))
+                block = (
+                    f"<!-- id: {tid} | status: ready | ts: {ts} -->\n"
+                    f"### {tid}: {title}\n"
+                    f"- **Lane:** {item.get('lane', 'standard')} | **Priority:** {item.get('moscow', 'must')} | **Size:** {str(item.get('size', 'S')).upper()} | **Req:** {', '.join(req_links)}\n"
+                    f"- **Story:** {item.get('story') or title}\n"
+                    f"{ac_lines}\n\n"
+                )
+                txt = txt.replace("## Ready (Backlog)\n*(none)*\n", "## Ready (Backlog)\n\n")
+                if "## Ready (Backlog)" in txt:
+                    txt = txt.replace("## Ready (Backlog)\n", f"## Ready (Backlog)\n\n{block}", 1)
+                else:
+                    txt = txt.rstrip() + f"\n\n## Ready (Backlog)\n\n{block}"
+                created.append(tid)
+            with open(act_path, "w", encoding="utf-8") as fh:
+                fh.write(txt)
+        rebuild_state(af_dir)
+        print(json.dumps({"created_tickets": created, "file": "agentflow_output/ACTIVE.md"}))
+        return
 
     tdir = os.path.join(af_dir, "tickets")
     os.makedirs(tdir, exist_ok=True)
@@ -363,6 +492,20 @@ def cmd_plan(af_dir, args):
         print("Error: supply --modify and/or --create paths", file=sys.stderr)
         sys.exit(2)
 
+    if is_consolidated(af_dir):
+        files_str = ", ".join(mod_list + cre_list)
+        app_str = f" | Approved: {owner} (SA1)" if args.sa1 else " | Approved: pending"
+        manifest_line = f"- **Manifest:** {files_str}{app_str}"
+        def _add_manifest(blk):
+            if "- **Manifest:**" in blk:
+                return re.sub(r"^- \*\*Manifest:\*\*.*$", manifest_line, blk, flags=re.M)
+            return blk.rstrip() + "\n" + manifest_line + "\n"
+        update_active_ticket_block(af_dir, full_tid, _add_manifest)
+        status = "approved" if args.sa1 else "pending_approval"
+        rebuild_state(af_dir, active_manifest=f"{full_tid} ({status})")
+        print(json.dumps({"ticket": full_tid, "manifest": files_str, "status": status}))
+        return
+
     app_id = "none"
     status = "pending_approval"
     approved_by = "pending"
@@ -412,6 +555,14 @@ def cmd_start(af_dir, args):
     except Exception:
         pass
 
+    if is_consolidated(af_dir):
+        def _mark_started(blk):
+            return re.sub(r"(\|\s*status:\s*)[^\s|]+", r"\g<1>in-progress", blk, count=1)
+        update_active_ticket_block(af_dir, full_tid, _mark_started)
+        rebuild_state(af_dir, phase="implementation", edit_lock="unlocked", active_ticket=full_tid, unverified="none", next_action=f"Implement {full_tid} slice, then run af_test_runner.py verify")
+        print(json.dumps({"ticket": full_tid, "revision": rev, "edit_lock": "unlocked"}))
+        return
+
     bdir = os.path.join(af_dir, "baselines")
     os.makedirs(bdir, exist_ok=True)
     bid = rand_id("BL", full_tid[2:6])
@@ -431,6 +582,21 @@ def cmd_req(af_dir, args):
     items = json.load(sys.stdin) if getattr(args, "batch_stdin", False) else [vars(args)]
     if isinstance(items, dict):
         items = [items]
+
+    if is_consolidated(af_dir):
+        created = []
+        for item in items:
+            ts = utc_now()
+            title = item["title"]
+            rid = next_seq_id(af_dir, "REQ", title)
+            moscow = item.get("moscow", "must")
+            status = item.get("status", "baselined")
+            desc = item.get("desc", "") or title
+            entry = f"<!-- id: {rid} | priority: {moscow} | status: {status} | ts: {ts} -->\n- **{rid}:** {desc}\n\n"
+            append_notes_section(af_dir, "Requirements", entry)
+            created.append(rid)
+        print(json.dumps({"requirement": created[0], "created_requirements": created, "file": "agentflow_output/NOTES.md"}))
+        return
 
     rdir = os.path.join(af_dir, "requirements")
     os.makedirs(rdir, exist_ok=True)
@@ -493,6 +659,14 @@ def cmd_env_probe(af_dir, args):
         except Exception:
             scripts = {}
 
+    if is_consolidated(af_dir):
+        eid = next_seq_id(af_dir, "ENV", "runtime")
+        val_summary = f"OS={platform.system()} Node={node_v} Python={py_v} PkgMgr={pkg_mgr}"
+        entry = f"<!-- id: {eid} | label: verified | ts: {ts} -->\n- **{eid}:** {val_summary}\n\n"
+        append_notes_section(af_dir, "Environment", entry)
+        print(json.dumps({"environment_id": eid, "summary": val_summary, "scripts": scripts, "file": "agentflow_output/NOTES.md"}))
+        return
+
     env_dir = os.path.join(af_dir, "environment")
     os.makedirs(env_dir, exist_ok=True)
     eid = rand_id("ENV", "runtime")
@@ -519,6 +693,14 @@ def cmd_env_probe(af_dir, args):
 def cmd_question(af_dir, args):
     proj_id, _, _ = read_project_info(af_dir)
     ts = utc_now()
+    if is_consolidated(af_dir):
+        qid = next_seq_id(af_dir, "Q", args.question)
+        blocking = "true" if str(args.blocking).lower() == "true" else "false"
+        entry = f"<!-- id: {qid} | blocking: {blocking} | status: open | ts: {ts} -->\n- **{qid}:** {args.question} *(default: {args.default or 'none'})*\n\n"
+        append_notes_section(af_dir, "Questions & Answers", entry)
+        print(json.dumps({"question": qid, "file": "agentflow_output/NOTES.md"}))
+        return
+
     qid = rand_id("Q", args.question)
     qdir = os.path.join(af_dir, "questions")
     os.makedirs(qdir, exist_ok=True)
@@ -534,8 +716,34 @@ def cmd_question(af_dir, args):
 
 
 def cmd_decision(af_dir, args):
-    proj_id, owner, _ = read_project_info(af_dir)
+    _, owner, _ = read_project_info(af_dir)
     ts = utc_now()
+    out_dir = resolve_output_dir(af_dir)
+    notes_path = os.path.join(out_dir, "NOTES.md")
+    if os.path.isdir(out_dir):
+        did = next_seq_id(af_dir, "D", args.title)
+        entry = (
+            f"<!-- id: {did} | type: {args.type} | status: {args.status} | approved_by: {owner} | ts: {ts} -->\n"
+            f"- **{did}: {args.title}** — Chosen: {args.chosen}. Reason: {args.reason}. Approved by `{owner}`.\n\n"
+        )
+        os.makedirs(out_dir, exist_ok=True)
+        with af_file_lock(af_dir):
+            txt = ""
+            if os.path.isfile(notes_path):
+                with open(notes_path, "r", encoding="utf-8-sig", errors="replace") as fh:
+                    txt = fh.read()
+            if "## Decisions" in txt:
+                txt = txt.replace("## Decisions\n\n", f"## Decisions\n\n{entry}", 1)
+                if entry not in txt:
+                    txt = txt.replace("## Decisions\n", f"## Decisions\n\n{entry}", 1)
+            else:
+                txt = (txt.rstrip() + f"\n\n## Decisions\n\n{entry}").lstrip()
+            with open(notes_path, "w", encoding="utf-8") as fh:
+                fh.write(txt)
+        print(json.dumps({"decision": did, "approved_by": owner, "file": "agentflow_output/NOTES.md"}))
+        return
+
+    proj_id, owner, _ = read_project_info(af_dir)
     did = rand_id("D", args.title)
     ddir = os.path.join(af_dir, "decisions")
     os.makedirs(ddir, exist_ok=True)
