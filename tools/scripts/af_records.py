@@ -534,8 +534,33 @@ def cmd_question(af_dir, args):
 
 
 def cmd_decision(af_dir, args):
-    proj_id, owner, _ = read_project_info(af_dir)
+    _, owner, _ = read_project_info(af_dir)
     ts = utc_now()
+    out_dir = resolve_output_dir(af_dir)
+    notes_path = os.path.join(out_dir, "NOTES.md")
+    if os.path.isdir(out_dir):
+        did = next_seq_id(af_dir, "D", args.title)
+        entry = (
+            f"<!-- id: {did} | type: {args.type} | status: {args.status} | approved_by: {owner} | ts: {ts} -->\n"
+            f"- **{did}: {args.title}** — Chosen: {args.chosen}. Reason: {args.reason}. Approved by `{owner}`.\n\n"
+        )
+        txt = ""
+        if os.path.isfile(notes_path):
+            with open(notes_path, "r", encoding="utf-8-sig", errors="replace") as fh:
+                txt = fh.read()
+        if "## Decisions" in txt:
+            txt = txt.replace("## Decisions\n\n", f"## Decisions\n\n{entry}", 1)
+            if entry not in txt:
+                txt = txt.replace("## Decisions\n", f"## Decisions\n\n{entry}", 1)
+        else:
+            txt = (txt.rstrip() + f"\n\n## Decisions\n\n{entry}").lstrip()
+        os.makedirs(out_dir, exist_ok=True)
+        with open(notes_path, "w", encoding="utf-8") as fh:
+            fh.write(txt)
+        print(json.dumps({"decision": did, "approved_by": owner, "file": "agentflow_output/NOTES.md"}))
+        return
+
+    proj_id, owner, _ = read_project_info(af_dir)
     did = rand_id("D", args.title)
     ddir = os.path.join(af_dir, "decisions")
     os.makedirs(ddir, exist_ok=True)
