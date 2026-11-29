@@ -24,7 +24,7 @@ Turns an epic's raw history into durable, reusable knowledge: short lesson recor
 1. **Scope the retro:**
    - Confirm the epic is accepted; list its tickets from the event log.
 2. **Write lesson records:**
-   - Create `lessons/L-<id>.md` per lesson: agent mistakes, wrong assumptions, what worked.
+   - Create `agentflow_output/NOTES.md (§ Lessons)` per lesson: agent mistakes, wrong assumptions, what worked.
    - Set `category` (`mistake`, `pattern`, `tooling`, `process`) and `ticket_ref`.
    - Keep each lesson short, dated, and concrete — one mistake per record.
 3. **Collect usage data:**

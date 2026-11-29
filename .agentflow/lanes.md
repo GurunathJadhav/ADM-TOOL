@@ -51,7 +51,7 @@ No full interview or ticket lifecycle required.
 
 **Done definition:**
 - [ ] Evidence recorded per acceptance criterion
-- [ ] Each verification method executed with results in `verifications/V-<id>.md`
+- [ ] Each verification method executed with results in `agentflow_output/ACTIVE.md (inline verification)`
 - [ ] Clean diff check — every changed hunk maps to an acceptance criterion
 - [ ] Regression suite passes
 - [ ] Independent review completed (different agent, fresh session, or human)

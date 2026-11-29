@@ -16,12 +16,12 @@ Decompose stories into one ticket per functionality, sliced vertically, ordered 
 
 ## Inputs
 - User stories with criteria, verification methods, MoSCoW, and size.
-- `requirements/REQ-<id>.md` (in-scope = `baselined`).
+- `agentflow_output/NOTES.md (§ Requirements)` (in-scope = `baselined`).
 - Existing test setup and repo structure.
 
 ## Steps
 1. **Order of work:** walking skeleton and test setup first (thin end-to-end path plus the test harness), then vertical slices, each delivering a user-visible behavior end to end.
-2. **Create one ticket per functionality** as `tickets/T-<id>.md` with fields:
+2. **Create one ticket per functionality** as `agentflow_output/ACTIVE.md` with fields:
    - `id`, `title`, `type` (`story`/`task`/`spike`/`bug`/`change`), `lane`, `size` (`S`/`M`/`L` — `L` must be split), `priority` (MoSCoW), `req_links`.
    - `story` — the persona/capability/benefit line or task rationale.
    - `criteria` — Given/When/Then, one behavior each.

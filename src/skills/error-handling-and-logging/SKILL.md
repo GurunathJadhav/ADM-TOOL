@@ -56,4 +56,4 @@ Two disciplines in one skill: application error handling (failure states are fir
 - `git-workflow`
 
 ## Worked Example
-Ticket `T-x4kq-login-flow` gets criteria for: invalid credentials → "Invalid email or password", DB timeout → retry twice then "Service temporarily unavailable", empty session list → empty-state screen. Before the agent bulk-renames `auth/*` to `login/*`, it logs `events/20261115T093000Z-T-x4kq-intent-B1ka.md` naming all files; afterwards `…-outcome-…`. Later the agent realises it logged the wrong ticket id in an event — it does not edit the record; it appends a `correction` event superseding the original.
+Ticket `T-x4kq-login-flow` gets criteria for: invalid credentials → "Invalid email or password", DB timeout → retry twice then "Service temporarily unavailable", empty session list → empty-state screen. Before the agent bulk-renames `auth/*` to `login/*`, it logs `agentflow_output/20261115T093000Z-T-x4kq-intent-B1ka.md` naming all files; afterwards `…-outcome-…`. Later the agent realises it logged the wrong ticket id in an event — it does not edit the record; it appends a `correction` event superseding the original.

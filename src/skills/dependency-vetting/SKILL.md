@@ -30,7 +30,7 @@ Run mandatory supply-chain checks before any package enters the project. Halluci
 8. **Prefer alternatives:** standard library first, then an already-used dependency that covers the need.
 9. **Run the ecosystem audit before and after** (`npm audit` / `pip-audit` / `cargo audit` — per project toolchain). Record both outputs.
 10. **Pin the exact version** — no `^` or `~` ranges — in the package manifest via the package manager.
-11. **Get user approval** unless `project.md` lists a standing approval covering this package. Record results in `verifications/V-<id>.md` with `method: audit`.
+11. **Get user approval** unless `project.md` lists a standing approval covering this package. Record results in `agentflow_output/ACTIVE.md (inline verification)` with `method: audit`.
 
 ## Checklist
 - [ ] Package confirmed to exist in the official registry.
@@ -41,7 +41,7 @@ Run mandatory supply-chain checks before any package enters the project. Halluci
 - [ ] Standard library / existing dependency alternative considered first.
 - [ ] Audit run before and after; both outputs captured.
 - [ ] Exact version pinned; no ranges.
-- [ ] Results recorded in `verifications/V-<id>.md`; user approval obtained or standing approval cited.
+- [ ] Results recorded in `agentflow_output/ACTIVE.md (inline verification)`; user approval obtained or standing approval cited.
 
 ## Anti-Patterns
 - Installing a package because a model or blog post named it, without a registry check.

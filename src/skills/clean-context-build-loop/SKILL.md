@@ -18,7 +18,7 @@ AI coding quality drops sharply when a single long conversation carries discover
 In an implementation session, read **ONLY**:
 1. `.agentflow/STATE.md` (status, invariants, active ticket)
 2. `.agentflow/BUILD-BRIEF.md` (distilled requirements, ADRs, commands, ticket queue)
-3. The **single active** ticket `.agentflow/tickets/T-<id>.md` + its target source files
+3. The **single active** ticket `agentflow_output/ACTIVE.md` + its target source files
 4. `frontend-and-ui-craft/SKILL.md` (for UI work) or `tdd-implementation/SKILL.md`
 
 **Never** bulk-read `questions/`, old `events/`, or the full `workflow-map.md` during coding.
@@ -32,7 +32,7 @@ In an implementation session, read **ONLY**:
    - `/af-diff-check` → `/af-review` → `/af-done` (record `actual_minutes` & `approx_tokens`)
    - Commit ticket cleanly in git
 3. **Refresh & Rotate:**
-   - Run `node .agentflow/report.js` (update `.agentflow/report.html` charts/telemetry)
+   - Run `node .agentflow/report.js` (update `report.html` charts/telemetry)
    - Run `node .agentflow/build.js` (refresh `BUILD-BRIEF.md` & `BUILD-PROMPT.txt` for remaining tickets)
    - Tell the user to open a **fresh clean session** and paste the next prompt from `.agentflow/BUILD-PROMPT.txt`.
 

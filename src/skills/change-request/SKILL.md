@@ -7,7 +7,7 @@ version: 1.0.0
 # Change Request
 
 ## Purpose
-After the scope baseline, requirements do not shift silently. Any change — addition, rewording, drop, or descope — goes through a change request: logged, impact-assessed, ticketed, and decided in a `decisions/D-<id>.md` record. Records are immutable; changes create new records.
+After the scope baseline, requirements do not shift silently. Any change — addition, rewording, drop, or descope — goes through a change request: logged, impact-assessed, ticketed, and decided in a `agentflow_output/NOTES.md (§ Decisions)` record. Records are immutable; changes create new records.
 
 ## When to Use
 - The user asks to add, change, or remove a requirement after the baseline.
@@ -19,13 +19,13 @@ After the scope baseline, requirements do not shift silently. Any change — add
 ## Inputs
 - Current scope baseline (requirements and active tickets).
 - The requested change in the user's own words.
-- Ticket list and any linked decisions (`decisions/D-<id>.md`).
+- Ticket list and any linked decisions (`agentflow_output/NOTES.md (§ Decisions)`).
 
 ## Steps
 1. **Log the request.** Capture the request verbatim (who, what, when) as a record — do not paraphrase it into something smaller or larger.
 2. **Assess impact on tickets.** For each affected ticket, determine: criteria changed? size changed? blocked? obsolete? List the impact explicitly.
 3. **Update tickets via records.** Apply the change by creating new ticket records or change records — never by editing old records in place. Records are immutable.
-4. **Record the decision.** Write `decisions/D-<id>.md` with the decision type (`one-way`/`two-way`), what changed, and what it supersedes.
+4. **Record the decision.** Write `agentflow_output/NOTES.md (§ Decisions)` with the decision type (`one-way`/`two-way`), what changed, and what it supersedes.
 5. **Record drops and descopes explicitly.** Removed requirements get a status change record; nothing disappears silently.
 6. **Mark anything outside the baseline as needing approval.** Work outside the baseline requires the owner's approval before it starts — link the approval, do not assume it.
 7. **Rebuild derived views.** Update `STATE.md` and indexes to reflect the new ticket set.
@@ -34,7 +34,7 @@ After the scope baseline, requirements do not shift silently. Any change — add
 - [ ] Request logged with the requester's verbatim wording.
 - [ ] Impact assessed for every affected ticket, listed in the record.
 - [ ] New ticket/change records created; no old records edited.
-- [ ] `decisions/D-<id>.md` written and linked.
+- [ ] `agentflow_output/NOTES.md (§ Decisions)` written and linked.
 - [ ] Drops and descopes recorded, not silent.
 - [ ] Anything outside the baseline is flagged for owner approval.
 - [ ] Derived views rebuilt after the change.

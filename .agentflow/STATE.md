@@ -18,21 +18,21 @@ active_manifest: none
 unverified_step: none
 guidance: expert
 strictness: strict
-built_from: 20261125T175954Z-T-k3m4-full-python-cli-automation-ticket-done-E-hxy6-done
+built_from: 2026-11-29T21:44:00Z-agentflow_output-migration
 
 ## Ticket Board
 - in-progress: none
 - in-review: none
 - blocked: none
-- next-ready: T-a1b2-eval-runs, T-c3d4-compat-matrix
+- next-ready: T-001-eval-runs, T-002-compat-matrix
 - counts: backlog: 2, done: 12, cancelled: 0
 
-## Recent Events (last 5)
-- 20261125T175954Z ticket-done E-hxy6-done — Closed T-k3m4-full-python-cli-automation cleanly (actual: 25m, tokens: ~18k (approximate))
-- 20261125T175117Z ticket-started E-s2t4-k3m4-started — Started T-k3m4-full-python-cli-automation with manifest M-n5p6 and approval A-q7r8
-- 20261125T175116Z ticket-created E-s2t3-k3m4-created — Created T-k3m4-full-python-cli-automation for remaining Python automation scripts and git hooks
-- 20261125T174632Z ticket-done E-j2k5-c4d5-done — Closed T-c4d5-python-automation-scripts — token-saving Python automation scripts, skill, and CLI wiring (V-n4p5, R-q6r7)
-- 20261125T174233Z ticket-started E-j2k4-c4d5-started — Started T-c4d5-python-automation-scripts with manifest M-e6f7 and approval A-g8h9
+## Recent Activity (last 5)
+- 2026-11-29T21:44:00Z refactor — Consolidated .agentflow/ outputs into agentflow_output/ (ACTIVE.md, ARCHIVE.md, NOTES.md), moved report.html to root, removed duplicate commands/ & templates/
+- 2026-11-25T17:59:54Z ticket-done T-014-github-owner-identity — Closed cleanly (actual: 25m, tokens: ~18k)
+- 2026-11-25T17:46:32Z ticket-done T-013-clean-context-build-loop — Closed cleanly
+- 2026-11-25T17:34:05Z ticket-done T-012-auto-git-init — Closed cleanly
+- 2026-11-25T17:29:10Z ticket-done T-011-html-status-dashboard — Closed cleanly
 
 ## Open Blockers
 - none

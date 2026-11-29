@@ -24,7 +24,7 @@ Prevent invented facts from entering the codebase. Every factual statement about
 1. **Label every factual claim:** `verified` (with an evidence ref), `inferred` (basis stated), or `unknown`. Unlabelled statements count as `inferred` — silence is not neutrality.
 2. **Promote before relying:** A claim labelled `inferred` or `unknown` cannot justify an edit, a dependency, or `done`. Promote it with `/af-label` — creating `claims/CL-<id>.md` with `label: verified` and an evidence ref — or drop the claim.
 3. **Verify-before-use:** Before using any library, API, flag, or config key, check in order: (a) the manifest or lockfile, (b) installed docs, (c) official docs, (d) a runnable check (a one-liner that proves it works).
-4. **Record the check:** Write `verifications/V-<id>.md` with `method: manual` or `audit`, the exact command or source consulted, and `result: pass`.
+4. **Record the check:** Write `agentflow_output/ACTIVE.md (inline verification)` with `method: manual` or `audit`, the exact command or source consulted, and `result: pass`.
 5. **Follow the unknown protocol:** When you don't know something: say so explicitly, look it up via steps 3–4, or ask the user. NEVER invent a plausible answer. "I don't know" is always an acceptable state.
 6. **Surface unknowns in STATE.md and handoffs:** List open unknowns so the next agent resolves them first instead of tripping over them. An unknown passed silently is a landmine.
 7. **Trust only re-run commands:** A test output pasted into a conversation is not evidence. Re-run the command yourself or mark the criterion `unverified`.
@@ -34,7 +34,7 @@ Prevent invented facts from entering the codebase. Every factual statement about
 - [ ] Every factual statement labelled `verified`, `inferred`, or `unknown`.
 - [ ] No edit, dependency, or done justified by an unlabelled or `inferred` claim.
 - [ ] Every new library/API/flag/config key checked via manifest, lockfile, docs, or runnable check.
-- [ ] Checks recorded in `verifications/V-<id>.md`.
+- [ ] Checks recorded in `agentflow_output/ACTIVE.md (inline verification)`.
 - [ ] Unknowns stated openly, not papered over.
 - [ ] STATE.md and handoffs list open unknowns.
 - [ ] Every command output re-run locally, not trusted from pasted text.

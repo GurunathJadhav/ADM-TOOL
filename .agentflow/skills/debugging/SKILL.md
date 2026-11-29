@@ -23,11 +23,11 @@ Debugging in Agentflow is evidence-driven: reproduce first, state cause with evi
 ## Steps
 1. **Reproduce first.** Before ANY source edit, reproduce the bug: a failing test or recorded output. State the suspected cause and the evidence. No reproduction, no edit.
 2. **Write the failing test (red).** Prefer a test that fails for the right reason; run it and capture the output as evidence.
-3. **Open a bug ticket.** The fix goes through a bug ticket with an approved manifest `manifests/T-<id>.md` — debugging does not bypass change control.
+3. **Open a bug ticket.** The fix goes through a bug ticket with an approved manifest `agentflow_output/ACTIVE.md (inline manifest)` — debugging does not bypass change control.
 4. **Isolate via spike if needed.** If investigation needs experiments, run them in `spikes/` — spikes are never merged. Copy proven findings back as a manifest-listed change.
 5. **Log intent before risky multi-file steps (write-ahead).** Record what you are about to change and why, then act.
 6. **Fix within the micro-cycle.** Minimal change, verify, record outcome after the step (what happened, evidence link).
-7. **Apply the 3-failure loop limit.** After 3 similar failed attempts: stop. Record a blocker `blockers/B-<id>.md`. Switch hypothesis — change the approach or ask. Never keep trying random fixes.
+7. **Apply the 3-failure loop limit.** After 3 similar failed attempts: stop. Record a blocker `agentflow_output/NOTES.md (§ Blockers)`. Switch hypothesis — change the approach or ask. Never keep trying random fixes.
 8. **Ship the regression test.** The fix must include a regression test that fails before and passes after. No regression test, no done.
 
 ## Checklist
@@ -37,7 +37,7 @@ Debugging in Agentflow is evidence-driven: reproduce first, state cause with evi
 - [ ] Experiments confined to `spikes/` and never merged.
 - [ ] Intent logged before each risky multi-file step.
 - [ ] Outcome logged after each step, with evidence.
-- [ ] Failure count tracked; stopped at 3 and recorded `blockers/B-<id>.md`.
+- [ ] Failure count tracked; stopped at 3 and recorded `agentflow_output/NOTES.md (§ Blockers)`.
 - [ ] Regression test included in the fix.
 
 ## Anti-Patterns
@@ -50,7 +50,7 @@ Debugging in Agentflow is evidence-driven: reproduce first, state cause with evi
 - Fixing without a regression test.
 
 ## "Stop and Ask the User If…"
-- 3 similar attempts failed — record `blockers/B-<id>.md` and ask which new hypothesis to try.
+- 3 similar attempts failed — record `agentflow_output/NOTES.md (§ Blockers)` and ask which new hypothesis to try.
 - The bug cannot be reproduced in this environment — ask for logs, steps, or a session recording.
 - The cause needs a risky experiment (data mutation, production access) — ask first.
 - The fix would exceed the manifest or need a new file — run /af-expand-scope.

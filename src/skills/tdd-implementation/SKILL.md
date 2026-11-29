@@ -10,12 +10,12 @@ version: 1.0.0
 Implement changes as clean vertical slices inside the approved manifest: edit → automated checks + live runtime smoke test → evidence → next. Every feature starts with failing tests (or runtime reproduction for bugs), edits cohesive slice files together (`rapid`/`balanced`: component + styles + tests; `strict`: 1-file micro-step), and never trusts mocked tests without running the real app.
 
 ## When to Use
-- Implementing any ticket step or vertical slice from an approved manifest `manifests/T-<id>.md`.
+- Implementing any ticket step or vertical slice from an approved manifest `agentflow_output/ACTIVE.md (inline manifest)`.
 - Fixing a bug reported by a failed regression run or manual observation.
 - Any source edit, regardless of size or "triviality".
 
 ## Inputs
-- Approved manifest `manifests/T-<id>.md` and baseline `baselines/T-<id>.md`.
+- Approved manifest `agentflow_output/ACTIVE.md (inline manifest)` and baseline `baselines/T-<id>.md`.
 - `project.md` (`strictness`: `rapid` | `balanced` | `strict`) for slice/step limit.
 - Ticket acceptance criteria and test/build/start commands from `environment/`.
 - Current file contents (plus `frontend-and-ui-craft/SKILL.md` for any UI work).
@@ -36,7 +36,7 @@ Implement changes as clean vertical slices inside the approved manifest: edit �
    - Automated tests, build, typecheck, and lint pass with pasted output in evidence.
    - **Live runtime smoke check:** Start/render the actual app and verify primary flows + zero console/runtime errors (critical for UI & full-stack slices).
    - Modified files stay within the approved manifest.
-   - One verification record `verifications/V-<id>.md` written (1 per ticket/slice in `rapid`/`balanced`).
+   - One verification record `agentflow_output/ACTIVE.md (inline verification)` written (1 per ticket/slice in `rapid`/`balanced`).
 8. **Advance:** next manifest step, or `/af-diff-check` when all steps are done.
 
 ## Checklist
@@ -45,7 +45,7 @@ Implement changes as clean vertical slices inside the approved manifest: edit �
 - [ ] Feature: failing test seen failing first. Bug: reproduced with cause stated first.
 - [ ] No second edit made while the current one is unverified.
 - [ ] Relevant tests pass with pasted output; build/lint/typecheck pass.
-- [ ] Diff matches the manifest; one `verifications/V-<id>.md` written.
+- [ ] Diff matches the manifest; one `agentflow_output/ACTIVE.md (inline verification)` written.
 - [ ] Failure ≤3 attempts; otherwise `/af-revert-unverified` or `/af-stuck`.
 
 ## Anti-Patterns

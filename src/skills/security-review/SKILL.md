@@ -17,7 +17,7 @@ Check code and records for the vulnerability classes that matter in practice, gr
 ## Inputs
 - Ticket diff against the baseline revision.
 - Edit Manifest and dependency list.
-- Prior review records (`reviews/R-<id>.md`).
+- Prior review records (`agentflow_output/ACTIVE.md (inline review)`).
 - Project policy on protected paths.
 
 ## Steps
@@ -28,7 +28,7 @@ Check code and records for the vulnerability classes that matter in practice, gr
 5. **Secrets in diff:** Scan every added line for keys, tokens, passwords, connection strings, and personal data. Any secret in a diff is at minimum a major finding; in a committed record it is blocking.
 6. **Dependencies:** For each added or bumped dependency, check known vulnerabilities and confirm the pinned version exists. Unverifiable versions are `unknown` until checked.
 7. **Least privilege:** Confirm the change grants only the permissions it needs — file scopes, network access, API scopes, elevated roles.
-8. **Record and act:** Write findings to `reviews/R-<id>.md` with severity (`blocking`, `major`, `minor`). Blocking findings stop `/af-done` and stop release. Log the verdict via `/af-log`.
+8. **Record and act:** Write findings to `agentflow_output/ACTIVE.md (inline review)` with severity (`blocking`, `major`, `minor`). Blocking findings stop `/af-done` and stop release. Log the verdict via `/af-log`.
 
 ## Checklist
 - [ ] Reviewer is not the author (`reviewer_type` recorded).
@@ -37,7 +37,7 @@ Check code and records for the vulnerability classes that matter in practice, gr
 - [ ] No injection vectors (SQL, shell, path, template).
 - [ ] No secrets or credentials in the diff or committed records.
 - [ ] Dependencies checked for vulnerabilities and pinned versions.
-- [ ] Findings severity-graded in `reviews/R-<id>.md`; blocking ones resolved before done.
+- [ ] Findings severity-graded in `agentflow_output/ACTIVE.md (inline review)`; blocking ones resolved before done.
 
 ## Anti-Patterns
 - "It's an internal tool, skip the security pass."

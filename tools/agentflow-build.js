@@ -134,8 +134,32 @@ function collectBuildState(targetRoot) {
     }
   }
 
-  // Distilled Requirements (excluding dropped/descoped)
+  // Distilled Requirements, Decisions, Environment from agentflow_output/NOTES.md (+ legacy fallback)
   const reqs = [];
+  const decisions = [];
+  const envFacts = [];
+  const outDir = path.join(targetRoot, "agentflow_output");
+  const notesPath = path.join(outDir, "NOTES.md");
+  if (fs.existsSync(notesPath)) {
+    const notesRaw = stripBom(fs.readFileSync(notesPath, "utf8"));
+    const reqRe = /<!--\s*id:\s*(REQ-[^\s|]+)\s*\|\s*priority:\s*([^\s|]+)\s*\|\s*status:\s*([^\s|]+)(?:[^>]*)-->\s*\r?\n-\s*\*\*[^*]+:\*\*\s*(.+)/g;
+    let rm;
+    while ((rm = reqRe.exec(notesRaw)) !== null) {
+      const st = String(rm[3] || "baselined").toLowerCase();
+      if (st === "dropped" || st === "descoped") continue;
+      reqs.push({ id: rm[1], title: rm[4].trim().slice(0, 120), moscow: rm[2].toLowerCase(), status: st });
+    }
+    const decRe = /<!--\s*id:\s*(D-[^\s|]+)\s*\|\s*type:\s*([^\s|]+)(?:[^>]*)-->\s*\r?\n-\s*\*\*[^*]+:\s*([^*]+)\*\*/g;
+    let dm;
+    while ((dm = decRe.exec(notesRaw)) !== null) {
+      decisions.push({ id: dm[1], title: dm[3].trim(), type: dm[2].trim() });
+    }
+    const envRe = /<!--\s*id:\s*(ENV-[^\s|]+)(?:[^>]*)-->\s*\r?\n-\s*\*\*[^*]+:\*\*\s*(.+)/g;
+    let em;
+    while ((em = envRe.exec(notesRaw)) !== null) {
+      envFacts.push({ name: em[1], note: em[2].trim().slice(0, 140) });
+    }
+  }
   for (const f of listMd(path.join(afDir, "requirements"))) {
     const { meta } = parseFrontMatter(f.path);
     const st = String(meta.status || "proposed").toLowerCase();
@@ -148,8 +172,6 @@ function collectBuildState(targetRoot) {
     });
   }
 
-  // Distilled Decisions (ADRs)
-  const decisions = [];
   for (const f of listMd(path.join(afDir, "decisions"))) {
     const { meta, body } = parseFrontMatter(f.path);
     const heading = (body.match(/^#\s+(.+)$/m) || [])[1] || "";
@@ -160,8 +182,6 @@ function collectBuildState(targetRoot) {
     });
   }
 
-  // Environment / verification commands
-  const envFacts = [];
   for (const f of listMd(path.join(afDir, "environment"))) {
     const { meta, body } = parseFrontMatter(f.path);
     const firstLine = body.split(/\r?\n/).find((l) => l.trim() && !l.startsWith("#") && !l.startsWith("<!--")) || "";
@@ -176,6 +196,33 @@ function collectBuildState(targetRoot) {
   const statusWeight = { "in-progress": 0, "in-review": 1, ready: 2, backlog: 3, reopened: 2, blocked: 4 };
 
   const allTickets = [];
+  const activePath = path.join(outDir, "ACTIVE.md");
+  if (fs.existsSync(activePath)) {
+    const actRaw = stripBom(fs.readFileSync(activePath, "utf8"));
+    const actRe = /<!--\s*id:\s*(T-[^\s|]+)\s*\|\s*status:\s*([^\s|]+)\s*\|\s*ts:\s*([^\s>]+)\s*-->\s*\r?\n###\s*[^:]+:\s*(.+)\r?\n([\s\S]*?)(?=\r?\n<!--\s*id:|\r?\n## |$)/g;
+    let am;
+    while ((am = actRe.exec(actRaw)) !== null) {
+      const id = am[1];
+      const st = am[2].toLowerCase();
+      const title = am[4].trim();
+      const block = am[5];
+      const laneM = block.match(/\*\*Lane:\*\*\s*([^\s|]+)/i);
+      const prioM = block.match(/\*\*Priority:\*\*\s*([^\s|]+)/i);
+      const sizeM = block.match(/\*\*Size:\*\*\s*([^\s|]+)/i);
+      const moscow = prioM ? prioM[1].toLowerCase() : "must";
+      allTickets.push({
+        id,
+        file: "agentflow_output/ACTIVE.md",
+        title,
+        status: st,
+        size: sizeM ? sizeM[1].toUpperCase() : "M",
+        moscow,
+        mvp: moscow === "must" ? "MVP-1" : moscow === "should" ? "MVP-2" : "MVP-3",
+        lane: laneM ? laneM[1].toLowerCase() : "standard",
+        deps: [],
+      });
+    }
+  }
   for (const f of listMd(path.join(afDir, "tickets"))) {
     const { meta } = parseFrontMatter(f.path);
     const id = String(meta.id || f.name.replace(/\.md$/, ""));
@@ -236,10 +283,10 @@ function renderBuildBrief(state) {
     envFacts.length ? envFacts.slice(0, 10).map((e) => `- **${e.name}:** ${e.note}`).join("\n") : "- Check `.agentflow/project.md` Quality Profile & `package.json`/project config for exact test, build, lint, and start commands.",
     "",
     `## Ordered Build Queue (${pendingTickets.length} remaining)`,
-    pendingTickets.length ? pendingTickets.map((t, i) => `${i + 1}. \`${t.id}\` [${t.mvp} | ${t.size} | ${t.status}] — ${t.title} (\`.agentflow/tickets/${t.file}\`)`).join("\n") : "- All planned tickets are done! Run `/af-regression` and `/af-release-check`.",
+    pendingTickets.length ? pendingTickets.map((t, i) => `${i + 1}. \`${t.id}\` [${t.mvp} | ${t.size} | ${t.status}] — ${t.title} (\`${t.file.includes("/") ? t.file : ".agentflow/tickets/" + t.file}\`)`).join("\n") : "- All planned tickets are done! Run `/af-regression` and `/af-release-check`.",
     "",
     "## Fresh-Session Execution Rules (Anti-Context-Pollution)",
-    `1. **Read ONLY:** \`.agentflow/STATE.md\`, \`.agentflow/BUILD-BRIEF.md\`, and the **1 active ticket file**${isUiProject ? " + `.agentflow/skills/frontend-and-ui-craft/SKILL.md`" : ""}. Never bulk-read old \`questions/\` or \`events/\`.`,
+    `1. **Read ONLY:** \`.agentflow/STATE.md\`, \`.agentflow/BUILD-BRIEF.md\`, and \`agentflow_output/ACTIVE.md\`${isUiProject ? " + `.agentflow/skills/frontend-and-ui-craft/SKILL.md`" : ""}. Never load \`agentflow_output/ARCHIVE.md\`.`,
     `2. **Build in Vertical Slices:** In \`${project.strictness}\` mode, implement complete slice (logic + cohesive UI/styles + tests) inside the ticket manifest.`,
     "3. **Real Verification:** Run tests + build + lint + **live runtime smoke check** (zero console/runtime errors) via `/af-verify`.",
     "4. **Update Telemetry & Rotate Context:** On `/af-done`, record `actual_minutes` + `approx_tokens`, commit ticket cleanly, run `node .agentflow/report.js` + `node .agentflow/build.js`, and start a fresh session after the batch completes.",
@@ -256,16 +303,16 @@ function renderLoopPrompt(state, opts = {}) {
 
   const isUiProject = /web-app|mobile/i.test(project.profile);
   const ticketList = targetTickets.length
-    ? targetTickets.map((t) => `  - ${t.id}: ${t.title} (.agentflow/tickets/${t.file})`).join("\n")
+    ? targetTickets.map((t) => `  - ${t.id}: ${t.title} (${t.file.includes("/") ? t.file : ".agentflow/tickets/" + t.file})`).join("\n")
     : "  - (Pick the first ready ticket from .agentflow/BUILD-BRIEF.md, or run /af-regression if all tickets are done.)";
 
   return [
     `Start a CLEAN BUILD LOOP session for "${project.name}" (${project.strictness} mode).`,
     "",
     "CONTEXT HYGIENE (do NOT pollute context):",
-    "- Read ONLY: .agentflow/STATE.md, .agentflow/BUILD-BRIEF.md, and the single active ticket file below.",
+    "- Read ONLY: .agentflow/STATE.md, .agentflow/BUILD-BRIEF.md, and agentflow_output/ACTIVE.md.",
     `${isUiProject ? "- For UI craft standards, load .agentflow/skills/frontend-and-ui-craft/SKILL.md." : "- Load .agentflow/skills/tdd-implementation/SKILL.md before coding."}`,
-    "- Do NOT read historical questions/, events/, or unrelated docs.",
+    "- Do NOT read agentflow_output/ARCHIVE.md or unrelated docs.",
     "",
     `TARGET TICKETS FOR THIS CLEAN SESSION (max ${batchSize} before context rotation):`,
     ticketList,

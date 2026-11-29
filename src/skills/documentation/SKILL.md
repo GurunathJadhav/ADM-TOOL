@@ -12,13 +12,13 @@ Create and maintain documentation only when a ticket or the project profile expl
 ## When to Use
 - A ticket's acceptance criteria include a documentation deliverable.
 - A release requires a changelog entry and rollback note.
-- A decision record (`decisions/D-<id>.md`) needs a user-facing counterpart.
+- A decision record (`agentflow_output/NOTES.md (§ Decisions)`) needs a user-facing counterpart.
 - The project profile mandates README upkeep.
 
 ## Inputs
 - Project profile (`project.md`) with `record_language`.
 - Ticket criteria listing documentation deliverables.
-- Decisions (`decisions/`), lessons (`lessons/`), and verification records (`verifications/V-<id>.md`).
+- Decisions (`decisions/`), lessons (`lessons/`), and verification records (`agentflow_output/ACTIVE.md (inline verification)`).
 
 ## Steps
 1. **Check the requirement first:** Confirm a ticket criterion, the project profile, or an owner instruction calls for this document. If nothing does, do not write it — propose a ticket instead (YAGNI).

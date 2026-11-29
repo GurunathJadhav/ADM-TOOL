@@ -18,7 +18,7 @@ Run structured divergent/convergent ideation before requirements exist. Produce 
 ## Inputs
 - The user's raw idea statement (verbatim, from intake classification).
 - Any existing `.agentflow/project.md`, prior decisions `D-<id>.md`, or lessons `L-<id>.md`.
-- Known constraints from prior answers in `questions/Q-<id>.md`.
+- Known constraints from prior answers in `agentflow_output/NOTES.md (§ Questions)`.
 
 ## Steps
 1. **Frame the problem** in one sentence: what outcome, for whom, and why now. Restate it to the user in plain language if `user_level: non-technical`.
@@ -27,7 +27,7 @@ Run structured divergent/convergent ideation before requirements exist. Produce 
 4. **Ask the user to choose or narrow.** Never pick for them. Present options as short labeled blocks, not a long essay.
 5. **Record outcomes:**
    - Confirmed option → write candidate requirements lines (rough, unnumbered) for the next skill.
-   - Option with unknown feasibility → create a spike ticket `tickets/T-<id>.md` (`type: spike`, `lane: standard`, size `S`).
+   - Option with unknown feasibility → create a spike ticket `agentflow_output/ACTIVE.md` (`type: spike`, `lane: standard`, size `S`).
    - Rejected option → one line noting why, so it is not re-proposed.
 6. **Hand off** to requirements-elicitation with the confirmed option and the open feasibility spikes listed.
 

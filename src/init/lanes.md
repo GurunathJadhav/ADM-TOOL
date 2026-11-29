@@ -51,13 +51,13 @@ No full interview or ticket lifecycle required.
 
 **Done definition (by mode in `project.md`):**
 - [ ] Evidence recorded per acceptance criterion (`rapid`/`balanced`: 1 combined verification + evidence record per ticket/slice is valid)
-- [ ] Each verification method executed with results in `verifications/V-<id>.md`
+- [ ] Each verification method executed with results in `agentflow_output/ACTIVE.md (inline verification)`
 - [ ] Clean diff check — changed files stay within manifest; no broken dead code
 - [ ] Regression + build + lint + typecheck pass
 - [ ] **Live runtime smoke check** passes for user-facing/app tickets (renders cleanly, interactive flows work, zero console/runtime errors)
 - [ ] Review completed:
   - `rapid` / `balanced` (solo): structured self-review + automated checks (`R-<id>` optional in `rapid`, recommended with `reviewer_type: fresh-session` or `agent` in `balanced`)
-  - `strict` or protected paths: mandatory independent review (`reviews/R-<id>.md`)
+  - `strict` or protected paths: mandatory independent review (`agentflow_output/ACTIVE.md (inline review)`)
 - [ ] Effort budget not exceeded (or re-sized with approval)
 
 **Process:**
