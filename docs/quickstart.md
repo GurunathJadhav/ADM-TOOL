@@ -77,26 +77,29 @@ What happens:
 
 All other commands (54 total) are **advanced** and listed in `.agentflow/CHEATSHEET.md`; `/af-next` routes you to them when needed.
 
-## What appears under `.agentflow/`
+## What appears in your project
 
 ```
-.agentflow/
-  project.md STATE.md CHEATSHEET.md workflow-map.md      # policy + derived state
-  gates.md lanes.md safety.md protected.md               # policy files
-  questions/ events/ decisions/ tickets/ manifests/       # one file per record
-  baselines/ verifications/ approvals/ claims/ blockers/
-  reviews/ requirements/ glossary/ risks/ lessons/
-  environment/ waivers/ evidence/ skills/ commands/ templates/
+report.html                           # live HTML status dashboard (root)
+agentflow_output/                     # visible project outputs (zero YAML boilerplate)
+  ACTIVE.md                           # active & ready tickets (inline manifest/verify/review)
+  ARCHIVE.md                          # completed tickets (summary table + details)
+  NOTES.md                            # requirements, decisions, env, Q&A, lessons, blockers
+.agentflow/                           # framework engine
+  project.md STATE.md CHEATSHEET.md workflow-map.md
+  gates.md lanes.md safety.md protected.md
+  skills/ scripts/ build.js report.js
+.agents/skills/                       # 8 core /af-* slash-command stubs + supporting skills
 ```
 
-One file per record (tickets `T-…`, questions `Q-…`, approvals `A-…`, verifications `V-…`, …). Status is derived from `events/`, never edited into place.
+Tickets and notes use plain-English sequential IDs (`T-001-...`, `REQ-001-...`, `D-001-...`). Status is tracked inline in `ACTIVE.md` and `STATE.md`.
 
 ## The footer
 
 Every reply that changes state ends with:
 
 ```
-Done: <produced> | Logged: <event ids> | Next: <command> because <reason> | Needs you: <questions/approvals or "nothing">
+Done: <produced> | Next: <command> because <reason> | Needs you: <questions/approvals or "nothing">
 ```
 
 This tells you what was produced, what was logged, the exact next command, and everything waiting on you. `APPROVALS-NEEDED.md` collects all pending approvals in one place.
