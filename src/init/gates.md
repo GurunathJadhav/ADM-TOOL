@@ -42,7 +42,7 @@ whose context may have changed.
 **Phase:** requirements
 **Approver:** owner
 **Exit criteria:**
-- [ ] All in-scope requirements are recorded as `requirements/REQ-<id>.md` files
+- [ ] All in-scope requirements are recorded as `agentflow_output/NOTES.md (§ Requirements)` files
 - [ ] Each requirement has a priority (MoSCoW), source answer, and status `baselined`
 - [ ] The scope baseline (MVP boundary) is explicitly approved by the owner
 - [ ] Requirements list is complete and approved by the owner
@@ -87,7 +87,7 @@ whose context may have changed.
 - [ ] Declared tier is recorded (0, 1, or 2)
 - [ ] Quality profile is set in `project.md` with commands and pass conditions
 - [ ] Test bootstrap plan exists (walking skeleton + test runner setup as first ticket)
-- [ ] Tech-stack decisions recorded as decision records (`decisions/D-<id>.md`)
+- [ ] Tech-stack decisions recorded as decision records (`agentflow_output/NOTES.md (§ Decisions)`)
 - [ ] One-way decisions have explicit owner approval
 - [ ] Conventions are documented
 - [ ] Owner approves phase advance
@@ -107,7 +107,7 @@ whose context may have changed.
 
 ### Standard Lane
 - [ ] Evidence recorded per acceptance criterion (combined per-slice record valid in `rapid`/`balanced`)
-- [ ] Each verification method executed with results in `verifications/V-<id>.md`
+- [ ] Each verification method executed with results in `agentflow_output/ACTIVE.md (inline verification)`
 - [ ] Clean diff check (`/af-diff-check`) — changes stay within manifest
 - [ ] Regression + build + lint/typecheck pass (`/af-regression`)
 - [ ] **Live runtime / UI smoke check passes** for user-facing changes (zero console/runtime errors, responsive layout verified)
@@ -181,7 +181,7 @@ whose context may have changed.
 - [ ] Security review completed independently (S6.4)
 - [ ] Architecture-versus-decisions review completed (implementation matches ADRs)
 - [ ] Licence and dependency review completed (all compliant)
-- [ ] No blocking findings remain open in `reviews/R-<id>.md`
+- [ ] No blocking findings remain open in `agentflow_output/ACTIVE.md (inline review)`
 - [ ] All review findings with severity ≥ blocking are resolved
 - [ ] Owner approves phase advance
 

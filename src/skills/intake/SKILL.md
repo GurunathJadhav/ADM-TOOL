@@ -16,8 +16,8 @@ Classify every incoming user message into exactly one category and act according
 
 ## Inputs
 - The verbatim user message.
-- Current open questions `questions/Q-<id>.md` (any with `blocking: true`).
-- Current requirements `requirements/REQ-<id>.md` and tickets `tickets/T-<id>.md`.
+- Current open questions `agentflow_output/NOTES.md (§ Questions)` (any with `blocking: true`).
+- Current requirements `agentflow_output/NOTES.md (§ Requirements)` and tickets `agentflow_output/ACTIVE.md`.
 - `STATE.md` (active ticket, active manifest).
 
 ## Steps
@@ -32,7 +32,7 @@ Classify every incoming user message into exactly one category and act according
 4. **Category (c):** do not edit. Run `/af-change` so the change gets a record and impact analysis.
 5. **Category (d):** propose the trivial lane and its scope to the user; editing starts only after the user confirms the lane.
 6. **Category (e):** answer only. Record nothing unless the discussion produces a decision.
-7. **Gate check before any edit:** a ticket `T-<id>.md` and an approved manifest `manifests/T-<id>.md` exist, or the trivial lane is explicitly confirmed. Otherwise no file outside `.agentflow/` is touched.
+7. **Gate check before any edit:** a ticket `T-<id>.md` and an approved manifest `agentflow_output/ACTIVE.md (inline manifest)` exist, or the trivial lane is explicitly confirmed. Otherwise no file outside `.agentflow/` is touched.
 8. **Never edit while blocking questions are open** unless the message is itself the blocking answer.
 
 ## Checklist

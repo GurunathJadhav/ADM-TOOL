@@ -27,16 +27,17 @@ INIT_FILES = ["project.md", "gates.md", "lanes.md", "safety.md", "protected.md",
               "workflow-map.md", "STATE.md", "CHEATSHEET.md"]
 
 # Project-level record directories (S1 folder layout)
-RECORD_DIRS = ["questions", "events", "decisions", "tickets", "manifests", "baselines",
-               "verifications", "approvals", "claims", "blockers", "reviews",
-               "requirements", "glossary", "risks", "lessons", "environment",
-               "waivers", "evidence", "handoff", "spikes", "private", "profiles",
-               "stacks", "skills", "commands", "templates"]
+RECORD_DIRS = ["skills", "scripts"]
+
+CORE_COMMANDS = [
+    "af-start", "af-next", "af-ask", "af-ticket",
+    "af-verify", "af-done", "af-status", "af-help",
+]
 
 GITIGNORE = """\
 # Agentflow (recommended .gitignore additions — review before adopting)
-.agentflow/private/
-.agentflow/evidence/*.log
+.agentflow/scripts/__pycache__/
+*.pyc
 """
 
 
@@ -58,7 +59,7 @@ def managed_block():
         "7. **Self-protection:** Never edit policy files or framework adapters without an approved rule-change.",
         "",
         "## Session Start Protocol",
-        "1. Read `.agentflow/STATE.md` first to identify current phase, active ticket, and next action.",
+        "1. Read `.agentflow/STATE.md` and `.agentflow/project.md` first; if coding, read `agentflow_output/ACTIVE.md`.",
         "2. Load `.agentflow/skills/using-agentflow/SKILL.md` (the router skill).",
         "3. If `STATE.md` is stale or missing, run `/af-rebuild` or `/af-start`.",
         "",
@@ -67,19 +68,20 @@ def managed_block():
         "- `/af-next` — Inspect state and recommend the single next valid action",
         "- `/af-ask` — Ask user a blocking question to resolve ambiguity or missing requirements",
         "- `/af-ticket` — Create a structured ticket with user story and Given/When/Then criteria",
-        "- `/af-verify` — Execute verification commands and record evidence in a V-record",
-        "- `/af-done` — Complete active ticket after verifying criteria and clean diff",
+        "- `/af-verify` — Execute verification commands and record evidence inline in `agentflow_output/ACTIVE.md`",
+        "- `/af-done` — Complete active ticket after verifying criteria and clean diff, then move to `ARCHIVE.md`",
         "- `/af-status` — Display current phase, active ticket, blockers, and next action",
         "- `/af-help` — Display guidance on commands, workflow rules, and recovery",
         "",
         "## Key Pointers",
-        "- State: `.agentflow/STATE.md`",
-        "- Workflow Rules: `.agentflow/workflow-map.md`",
-        "- Cheat Sheet: `.agentflow/CHEATSHEET.md`",
-        "- Policies: `.agentflow/project.md`, `gates.md`, `lanes.md`, `safety.md`, `protected.md`",
+        "- State & Config: `.agentflow/STATE.md`, `.agentflow/project.md`",
+        "- Outputs (visible): `agentflow_output/ACTIVE.md`, `agentflow_output/ARCHIVE.md`, `agentflow_output/NOTES.md`",
+        "- Dashboard: `report.html` (project root)",
+        "- Workflow Rules & Cheat Sheet: `.agentflow/workflow-map.md`, `.agentflow/CHEATSHEET.md`",
+        "- Policies: `.agentflow/gates.md`, `lanes.md`, `safety.md`, `protected.md`",
         "",
         "## Standard Footer Template",
-        "`Done: <produced> | Logged: <event ids> | Next: <command> because <reason> | Needs you: <questions/approvals or \"nothing\">`",
+        "`Done: <produced> | Next: <command> because <reason> | Needs you: <questions/approvals or \"nothing\">`",
         END,
     ]
     return "\n".join(lines) + "\n"
@@ -219,25 +221,23 @@ def install(source_root, target, dry_run):
                 content = content.replace("<owner-name>", gh_user).replace("<project-name>", proj_name)
             atomic_write(dst_path, content, dry_run, created, updated)
 
-    # 2. templates, skills, and command prompt files (copied only where missing; project overrides win)
-    for sub, kind in (("templates", "templates"), ("skills", "skills"), ("commands", "commands")):
-        src_dir = os.path.join(src, sub)
-        if not os.path.isdir(src_dir):
-            continue
+    # 2. skills (copied only where missing; project overrides win)
+    src_dir = os.path.join(src, "skills")
+    if os.path.isdir(src_dir):
         for base, _, files in os.walk(src_dir):
             rel = os.path.relpath(base, src_dir)
             for f in files:
                 if not f.endswith(".md"):
                     continue
                 s = os.path.join(base, f)
-                d = os.path.join(af_dir, kind, rel, f)
+                d = os.path.join(af_dir, "skills", rel, f)
                 if not os.path.exists(d):
                     with open(s, "r", encoding="utf-8-sig") as fh:
                         atomic_write(d, fh.read(), dry_run, created, updated)
                 else:
                     skipped.append("existing project override kept: %s" % os.path.relpath(d, target))
 
-    # 3. blank record directories
+    # 3. minimal .agentflow/ subdirs + agentflow_output/ files
     for d in RECORD_DIRS:
         path = os.path.join(af_dir, d)
         if not os.path.isdir(path) and not dry_run:
@@ -245,6 +245,20 @@ def install(source_root, target, dry_run):
             created.append(path + "/")
         elif not os.path.isdir(path):
             created.append(path + "/")
+
+    out_dir = os.path.join(target, "agentflow_output")
+    if not os.path.isdir(out_dir) and not dry_run:
+        os.makedirs(out_dir, exist_ok=True)
+        created.append(out_dir + "/")
+    starter_outputs = {
+        "ACTIVE.md": "# Active Work\n\n## In Progress\n*(none)*\n\n## Ready (Backlog)\n*(none)*\n",
+        "ARCHIVE.md": "# Completed Tickets\n\n| ID | Title | Closed | Actual | Review |\n|---|---|---|---|---|\n\n## Detailed Records\n",
+        "NOTES.md": "# Project Knowledge\n\n## Requirements\n\n## Decisions\n\n## Environment\n\n## Questions & Answers\n\n## Lessons\n\n## Blockers\n\n## Risks\n*(none active)*\n\n## Waivers\n*(none active)*\n\n## Spikes\n*(none active)*\n",
+    }
+    for fname, content in starter_outputs.items():
+        fpath = os.path.join(out_dir, fname)
+        if not os.path.exists(fpath):
+            atomic_write(fpath, content, dry_run, created, updated)
 
     # 4. adapters (managed blocks only — the one permitted automated edit, S13)
     upsert_managed_block(os.path.join(target, "AGENTS.md"), dry_run, created, updated, conflicts,
@@ -334,23 +348,35 @@ def install(source_root, target, dry_run):
 
 
 def mirror_antigravity_skills(src, target, dry_run, created, updated, skipped):
-    """Expose commands and skills as native Antigravity skills (S13, verified 2026-11-17:
-    Antigravity reads .agents/skills/<name>/SKILL.md and auto-converts each into a
-    /<name> slash command in the CLI TUI and the App/IDE message box). Non-destructive:
-    existing skills are never overwritten — project overrides win."""
+    """Generate lightweight .agents/skills/af-*/SKILL.md stubs for the 8 core commands
+    directly from workflow-map.md, and mirror supporting skills."""
     ag_skills = os.path.join(target, ".agents", "skills")
-    cmd_dir = os.path.join(src, "commands")
-    if os.path.isdir(cmd_dir):
-        for f in sorted(os.listdir(cmd_dir)):
-            if not (f.startswith("af-") and f.endswith(".md")):
-                continue
-            s = os.path.join(cmd_dir, f)
-            d = os.path.join(ag_skills, f[:-3], "SKILL.md")
-            if not os.path.exists(d):
-                with open(s, "r", encoding="utf-8-sig") as fh:
-                    atomic_write(d, fh.read(), dry_run, created, updated)
-            else:
-                skipped.append("existing antigravity skill kept: .agents/skills/%s" % f[:-3])
+    wmap_path = os.path.join(src, "init", "workflow-map.md")
+    wmap_text = ""
+    if os.path.isfile(wmap_path):
+        with open(wmap_path, "r", encoding="utf-8-sig") as fh:
+            wmap_text = fh.read()
+    for cmd in CORE_COMMANDS:
+        d = os.path.join(ag_skills, cmd, "SKILL.md")
+        if os.path.exists(d):
+            skipped.append("existing antigravity skill kept: .agents/skills/%s" % cmd)
+            continue
+        m = re.search(rf"^\|\s*([^|]+)\|\s*([^|]+)\|\s*`/{cmd}`\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*([^|]+)\|\s*([^|]+)\|\s*([^|]+)\|", wmap_text, re.M)
+        phase = m.group(1).strip() if m else "any"
+        situation = m.group(2).strip() if m else f"Run /{cmd}"
+        pre = m.group(3).strip() if m else "Check STATE.md"
+        skills = m.group(4).strip() if m else "`using-agentflow`"
+        post = m.group(6).strip() if m else "Update agentflow_output/ and STATE.md"
+        next_ok = m.group(7).strip() if m else "/af-next"
+        stub = (
+            f"---\nname: {cmd}\ndescription: {situation}\n---\n"
+            f"# /{cmd}\n"
+            f"- **Phase:** {phase} | **Preconditions:** {pre}\n"
+            f"- **Skills:** {skills} (load from `.agentflow/skills/`)\n"
+            f"- **Outputs:** Update `agentflow_output/ACTIVE.md`, `ARCHIVE.md`, or `NOTES.md` (inline, no YAML boilerplate) + `.agentflow/STATE.md`\n"
+            f"- **Postconditions:** {post} | **Next:** {next_ok}\n"
+        )
+        atomic_write(d, stub, dry_run, created, updated)
     skl_dir = os.path.join(src, "skills")
     if os.path.isdir(skl_dir):
         for name in sorted(os.listdir(skl_dir)):

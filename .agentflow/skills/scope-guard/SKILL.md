@@ -17,7 +17,7 @@ Scope guard keeps every pass small, verifiable, and on-manifest. One logical cha
 - When deciding which files a formatter may touch.
 
 ## Inputs
-- Approved Edit Manifest `manifests/T-<id>.md` (files, budget, criteria).
+- Approved Edit Manifest `agentflow_output/ACTIVE.md (inline manifest)` (files, budget, criteria).
 - Current strictness setting: light (unverified limit ~150 lines), balanced (~50 lines), strict (one file).
 - Ticket effort budget from the ticket record.
 

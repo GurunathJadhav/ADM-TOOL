@@ -31,6 +31,25 @@ def utc_now():
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
+def resolve_output_dir(af_dir):
+    return os.path.join(os.path.dirname(af_dir), "agentflow_output")
+
+
+def next_seq_id(af_dir, prefix, slug):
+    clean_slug = re.sub(r"[^a-z0-9]+", "-", (slug or "item").lower()).strip("-")[:42] or "item"
+    out_dir = resolve_output_dir(af_dir)
+    max_n = 0
+    if os.path.isdir(out_dir):
+        for fn in ("ACTIVE.md", "ARCHIVE.md", "NOTES.md"):
+            p = os.path.join(out_dir, fn)
+            if os.path.isfile(p):
+                with open(p, "r", encoding="utf-8-sig", errors="replace") as fh:
+                    txt = fh.read()
+                for m in re.finditer(rf"\b{re.escape(prefix)}-(\d{{3,}})-", txt):
+                    max_n = max(max_n, int(m.group(1)))
+    return f"{prefix}-{max_n + 1:03d}-{clean_slug}"
+
+
 def rand_id(prefix, slug):
     chars = "".join(BASE32[secrets.randbelow(32)] for _ in range(4))
     clean_slug = re.sub(r"[^a-z0-9]+", "-", (slug or "item").lower()).strip("-")[:42] or "item"
@@ -154,11 +173,26 @@ def rebuild_state(af_dir, phase=None, edit_lock=None, active_ticket=None, active
             if m:
                 cur_meta[k] = m.group(1).strip()
 
+    out_dir = resolve_output_dir(af_dir)
     ev_dir = os.path.join(af_dir, "events")
     events = sorted(f for f in os.listdir(ev_dir) if f.endswith(".md")) if os.path.isdir(ev_dir) else []
-    newest_event = os.path.splitext(events[-1])[0] if events else "bootstrap"
+    newest_event = os.path.splitext(events[-1])[0] if events else f"{utc_now()}-agentflow_output"
 
     statuses = {}
+    if os.path.isdir(out_dir) and not events:
+        act_path = os.path.join(out_dir, "ACTIVE.md")
+        if os.path.isfile(act_path):
+            with open(act_path, "r", encoding="utf-8-sig", errors="replace") as fh:
+                act_txt = fh.read()
+            for m in re.finditer(r"<!--\s*id:\s*(T-[^\s|]+)\s*\|\s*status:\s*([^\s|]+)", act_txt):
+                statuses[m.group(1)] = m.group(2).lower()
+        arch_path = os.path.join(out_dir, "ARCHIVE.md")
+        if os.path.isfile(arch_path):
+            with open(arch_path, "r", encoding="utf-8-sig", errors="replace") as fh:
+                arch_txt = fh.read()
+            for m in re.finditer(r"^\|\s*(T-[^\s|]+)\s*\|", arch_txt, re.M):
+                statuses[m.group(1)] = "done"
+
     for fn in events:
         meta, _ = parse_front_matter(os.path.join(ev_dir, fn))
         m = re.match(r"^(\d{8}T\d{6}Z|ts-unknown)-([A-Za-z0-9-]+?)-(ticket-[a-z-]+|status-change|done)-(.+)\.md$", fn)

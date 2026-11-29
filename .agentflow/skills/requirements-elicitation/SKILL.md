@@ -7,7 +7,7 @@ version: 1.0.0
 # Requirements Elicitation
 
 ## Purpose
-Extract requirements from the user through small batches of blocking-first questions, then record them as a requirements baseline (`requirements/REQ-<id>.md`). The baseline becomes the MVP boundary; nothing downstream may exceed it.
+Extract requirements from the user through small batches of blocking-first questions, then record them as a requirements baseline (`agentflow_output/NOTES.md (§ Requirements)`). The baseline becomes the MVP boundary; nothing downstream may exceed it.
 
 ## When to Use
 - After brainstorming has confirmed an option, or at project start.
@@ -17,15 +17,15 @@ Extract requirements from the user through small batches of blocking-first quest
 ## Inputs
 - Confirmed option and candidate requirement lines from brainstorming.
 - `user_level` from `.agentflow/project.md` (drives plain-language mode).
-- Prior answers in `questions/Q-<id>.md`.
+- Prior answers in `agentflow_output/NOTES.md (§ Questions)`.
 
 ## Steps
 1. **Set discovery depth:** `express` (1 batch, launch-blocking only), `standard` (2-3 batches), or `deep` (as many as needed, one per category).
 2. **Cover every category at the chosen depth:** goals and success metrics; users and personas; functional scope; non-functional requirements; tech constraints; integrations; data; UX; deployment; budget and timeline; out-of-scope; compliance, legal, and privacy (including the project's own licence); localisation; cost and hosting; support and ownership; third-party accounts needed (API keys, credentials).
-3. **Batch questions:** max 5 per batch. Blocking questions first. Every question offers a recommended default plus a one-line reason. Ask via `/af-ask`; log each as `questions/Q-<id>.md` with `blocking` set.
+3. **Batch questions:** max 5 per batch. Blocking questions first. Every question offers a recommended default plus a one-line reason. Ask via `/af-ask`; log each as `agentflow_output/NOTES.md (§ Questions)` with `blocking` set.
 4. **Plain-language mode (`user_level: non-technical`):** explain each technical term on first use, and restate every technical decision in business terms ("a database" → "where the records are stored").
 5. **No silent assumptions:** anything not answered is recorded as status `assumed` in the REQ. It does not count as a requirement until the user confirms it. Never write `assumed` without a `source_answer` placeholder naming the question.
-6. **Write the baseline:** one file per requirement, `requirements/REQ-<id>.md`, with `priority` (`must`/`should`/`may`) and `status`:
+6. **Write the baseline:** one file per requirement, `agentflow_output/NOTES.md (§ Requirements)`, with `priority` (`must`/`should`/`may`) and `status`:
    - `proposed` → written, awaiting owner approval.
    - `baselined` → owner approved; approval creates the scope baseline (MVP boundary).
    - `in-progress` / `delivered` / `descoped` / `dropped` → updated only via `/af-change`.

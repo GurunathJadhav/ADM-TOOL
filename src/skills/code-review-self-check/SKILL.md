@@ -15,10 +15,10 @@ Run a disciplined self-review of your own work before anyone else sees it. The s
 - After any revert, waiver, or scope expansion touched the diff.
 
 ## Inputs
-- Active ticket (`tickets/T-<id>.md`) with acceptance criteria.
+- Active ticket (`agentflow_output/ACTIVE.md`) with acceptance criteria.
 - Approved Edit Manifest (`manifests/`).
 - Baseline record (`baselines/`) for the pre-change state.
-- Verification records (`verifications/V-<id>.md`) and evidence (`evidence/<ticket>/`).
+- Verification records (`agentflow_output/ACTIVE.md (inline verification)`) and evidence (`evidence/<ticket>/`).
 
 ## Steps
 1. **Produce the diff:** Run `/af-diff-check` or `git diff` against the baseline revision. If the tree is not clean, stop and resolve first.

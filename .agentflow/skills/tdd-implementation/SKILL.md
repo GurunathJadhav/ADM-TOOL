@@ -10,12 +10,12 @@ version: 1.0.0
 Implement changes one logical change at a time inside the micro-cycle: edit → relevant checks → evidence → next. Every step stays inside the approved manifest, every feature starts from a failing test, every bug is reproduced before it is fixed, and nothing is stacked on an unverified edit.
 
 ## When to Use
-- Implementing any ticket step from an approved manifest `manifests/T-<id>.md`.
+- Implementing any ticket step from an approved manifest `agentflow_output/ACTIVE.md (inline manifest)`.
 - Fixing a bug reported by a failed regression run.
 - Any source edit, regardless of size or "triviality".
 
 ## Inputs
-- Approved manifest `manifests/T-<id>.md` and baseline `baselines/T-<id>.md`.
+- Approved manifest `agentflow_output/ACTIVE.md (inline manifest)` and baseline `baselines/T-<id>.md`.
 - Ticket acceptance criteria and test commands from `environment/`.
 - Current file contents.
 
@@ -33,7 +33,7 @@ Implement changes one logical change at a time inside the micro-cycle: edit → 
    - Relevant tests pass with pasted output in an evidence record.
    - Build, lint, and typecheck pass.
    - The diff matches the approved manifest exactly.
-   - One verification record `verifications/V-<id>.md` written.
+   - One verification record `agentflow_output/ACTIVE.md (inline verification)` written.
 8. **Advance:** next manifest step, or `/af-diff-check` when all steps are done.
 
 ## Checklist
@@ -42,7 +42,7 @@ Implement changes one logical change at a time inside the micro-cycle: edit → 
 - [ ] Feature: failing test seen failing first. Bug: reproduced with cause stated first.
 - [ ] No second edit made while the current one is unverified.
 - [ ] Relevant tests pass with pasted output; build/lint/typecheck pass.
-- [ ] Diff matches the manifest; one `verifications/V-<id>.md` written.
+- [ ] Diff matches the manifest; one `agentflow_output/ACTIVE.md (inline verification)` written.
 - [ ] Failure ≤3 attempts; otherwise `/af-revert-unverified` or `/af-stuck`.
 
 ## Anti-Patterns

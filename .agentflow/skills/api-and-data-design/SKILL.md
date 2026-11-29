@@ -15,7 +15,7 @@ Design the interface contract and data model before code, record them as decisio
 - A migration is implied by a data model change.
 
 ## Inputs
-- The ticket `tickets/T-<id>.md` calling for the design (or a profile requiring design docs).
+- The ticket `agentflow_output/ACTIVE.md` calling for the design (or a profile requiring design docs).
 - Acceptance criteria and NFR criteria attached to that ticket.
 - Existing decisions `D-<id>.md` and prior interface contracts.
 
@@ -26,7 +26,7 @@ Design the interface contract and data model before code, record them as decisio
    - No endpoints, fields, tables, or abstractions without a criterion or named near-term consumer.
    - Prefer boring, standard shapes; avoid frameworks-of-the-week.
 4. **Write the contract** explicitly: inputs, outputs, error cases, and types. For a data model: entities, fields, types, relations, constraints.
-5. **Record the decision:** create `decisions/D-<id>.md` with `decision_type: one-way` if it is a public API or data model change (hard to reverse), `two-way` for internal choices. Include alternatives considered and why rejected.
+5. **Record the decision:** create `agentflow_output/NOTES.md (§ Decisions)` with `decision_type: one-way` if it is a public API or data model change (hard to reverse), `two-way` for internal choices. Include alternatives considered and why rejected.
 6. **Migration and rollback:** for any data model change, note the migration path (how existing data moves) and the rollback path (how to undo without data loss). If rollback is impossible, say so explicitly — that raises the decision's weight.
 7. **Check against criteria:** walk each ticket criterion and confirm the design can satisfy it with a declared verification method. Any gap means the design is not done.
 8. **Then implement** in the ticket flow; the decision record is the contract later code must obey. Changing it mid-implementation requires `/af-change` and a superseding decision.

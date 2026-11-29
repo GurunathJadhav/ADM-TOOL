@@ -15,7 +15,7 @@ Turn requirements into user stories in the standard format, each with testable G
 - A story fails review and its criteria must be rewritten.
 
 ## Inputs
-- `requirements/REQ-<id>.md` (status `baselined` preferred; `proposed` only for drafts).
+- `agentflow_output/NOTES.md (§ Requirements)` (status `baselined` preferred; `proposed` only for drafts).
 - Persona names from the users/personas answers.
 - Ambiguity-check conversions and their verification methods.
 

@@ -18,14 +18,14 @@ Change control is the gate between "an agent wants to edit" and "an edit is auth
 
 ## Inputs
 - Active ticket `T-<id>` (claimed via /af-start-ticket) or an approved trivial-lane entry.
-- Approved Edit Manifest `manifests/T-<id>.md` with recorded pre-edit checklist.
+- Approved Edit Manifest `agentflow_output/ACTIVE.md (inline manifest)` with recorded pre-edit checklist.
 - Baseline `baselines/T-<id>.md` (repo revision + clean tree, or file checksums).
 - `protected.md` listing paths that need per-edit approval.
 
 ## Steps
 1. **Check the edit lock.** Editing is LOCKED by default. Unlock only when ALL hold:
    - An active claimed ticket exists (or approved trivial-lane entry).
-   - Its Edit Manifest `manifests/T-<id>.md` is approved.
+   - Its Edit Manifest `agentflow_output/ACTIVE.md (inline manifest)` is approved.
    - The pre-edit checklist is recorded in the manifest.
 2. **Respect the manifest lists.** A manifest must contain:
    - *Allowed to modify*: exact paths or narrow globs tied to criteria.
@@ -42,7 +42,7 @@ Change control is the gate between "an agent wants to edit" and "an edit is auth
 
 ## Checklist
 - [ ] Active claimed ticket exists and is linked in `STATE.md`.
-- [ ] `manifests/T-<id>.md` approved and covers exactly what I will edit.
+- [ ] `agentflow_output/ACTIVE.md (inline manifest)` approved and covers exactly what I will edit.
 - [ ] Pre-edit checklist recorded in the manifest.
 - [ ] `baselines/T-<id>.md` exists with a clean tree status.
 - [ ] For each file: current content read; every symbol/API/config key I will use confirmed to exist.

@@ -16,19 +16,19 @@ Propose technology stacks as explicit options with trade-offs, anchored to verif
 
 ## Inputs
 - Environment facts `environment/<fact>.md` (OS, installed runtimes, versions).
-- Approved decisions `decisions/D-<id>.md`.
+- Approved decisions `agentflow_output/NOTES.md (§ Decisions)`.
 - Stack packs `stacks/<name>.md` (HINTS ONLY).
 - `project.md` Complexity Budget.
 
 ## Steps
 1. **Read environment facts first.** Load every `environment/<fact>.md` relevant to runtimes and toolchains. These override stack packs.
-2. **Check approved decisions.** An existing `decisions/D-<id>.md` for the same concern is binding; do not re-open it silently.
+2. **Check approved decisions.** An existing `agentflow_output/NOTES.md (§ Decisions)` for the same concern is binding; do not re-open it silently.
 3. **Propose 2-3 stack options.** For each: language/runtime, key frameworks, testing tooling, hosting. State trade-offs in one line each (learning curve, ecosystem, operational cost, exit cost).
 4. **Prefer boring, standard technology** the user has already approved or that the ecosystem treats as default.
 5. **Verify versions against the project's actual docs** — package registry, official release notes, or the repository — never against memory or a stack pack. Stack packs are HINTS only.
-6. **Never override environment facts.** If a stack pack suggests Node 22 but `environment/node-version.md` says Node 20, the fact wins.
+6. **Never override environment facts.** If a stack pack suggests Node 22 but `agentflow_output/NOTES.md (§ Environment)node-version.md` says Node 20, the fact wins.
 7. **Classify the decision:** language/framework choice is usually two-way; hosting or irreversible runtime choice is one-way (options, trade-offs, exit cost, explicit owner approval).
-8. **Record the choice** as `decisions/D-<id>.md` with `decision_type` set, link it from the ticket, and update the profile if one exists.
+8. **Record the choice** as `agentflow_output/NOTES.md (§ Decisions)` with `decision_type` set, link it from the ticket, and update the profile if one exists.
 
 ## Checklist
 - [ ] All relevant `environment/<fact>.md` read before proposing options.
@@ -36,7 +36,7 @@ Propose technology stacks as explicit options with trade-offs, anchored to verif
 - [ ] 2-3 options with one-line trade-offs presented.
 - [ ] Versions verified against actual project docs, not memory or stack pack.
 - [ ] Stack pack suggestions never overrode environment facts or approved decisions.
-- [ ] Decision recorded as `decisions/D-<id>.md`; one-way decisions carry exit cost and owner approval.
+- [ ] Decision recorded as `agentflow_output/NOTES.md (§ Decisions)`; one-way decisions carry exit cost and owner approval.
 
 ## Anti-Patterns
 - Treating a stack pack's version numbers as facts without verification.

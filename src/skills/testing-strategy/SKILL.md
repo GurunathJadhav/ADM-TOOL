@@ -16,7 +16,7 @@ Define and apply the test selection map per ticket: which exact commands prove t
 - When a test is flaky or cannot run in the current tier.
 
 ## Inputs
-- Ticket `manifests/T-<id>.md` with acceptance criteria.
+- Ticket `agentflow_output/ACTIVE.md (inline manifest)` with acceptance criteria.
 - Test commands established in `environment/`.
 - Test files and tags for the code being changed.
 
@@ -36,7 +36,7 @@ Define and apply the test selection map per ticket: which exact commands prove t
    - No broad mocks that bypass the code under test.
    - No lowered coverage thresholds without explicit user approval.
 7. **Change existing tests transparently:** test files are not protected as a class, but an existing-test change must record the old expectation, the new expectation, and why the old was wrong.
-8. **Record outcomes** in `verifications/V-<id>.md` with pasted output as evidence.
+8. **Record outcomes** in `agentflow_output/ACTIVE.md (inline verification)` with pasted output as evidence.
 
 ## Checklist
 - [ ] Test selection map built: own-test command, regression command, file→test mapping.

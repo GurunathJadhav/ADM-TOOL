@@ -15,7 +15,7 @@ Refactoring is never a drive-by exception. It happens only through an approved t
 - Deciding whether a noticed cleanup may be folded into the current ticket (it may not).
 
 ## Inputs
-- Approved ticket and manifest `manifests/T-<id>.md`.
+- Approved ticket and manifest `agentflow_output/ACTIVE.md (inline manifest)`.
 - Baseline `baselines/T-<id>.md` with checksums.
 - Regression commands from `environment/`.
 

@@ -15,8 +15,8 @@ Enforce a mandatory simplicity gate before adding **code/infrastructure complexi
 - When building UI components: pair this skill with `frontend-and-ui-craft` so architecture stays lean while UI looks cohesive and complete.
 
 ## Inputs
-- Ticket `manifests/T-<id>.md` with acceptance criteria.
-- Approved decisions `decisions/D-<id>.md`.
+- Ticket `agentflow_output/ACTIVE.md (inline manifest)` with acceptance criteria.
+- Approved decisions `agentflow_output/NOTES.md (§ Decisions)`.
 - Environment facts `environment/<fact>.md`.
 - `project.md` (Complexity Budget: max dependencies, max layers).
 
@@ -30,7 +30,7 @@ Enforce a mandatory simplicity gate before adding **code/infrastructure complexi
 3. **Respect the Complexity Budget.** Check `project.md` for max dependencies and max layers. A proposal that exceeds the budget is rejected or escalated to the user with a budget-change question.
 4. **Prefer boring, standard technology** the user approved. Novel or fashionable choices require an explicit decision record.
 5. **Type each decision two-way or one-way:**
-   - Two-way (light scrutiny, easily reversible): record as `decisions/D-<id>.md` with `decision_type: two-way`.
+   - Two-way (light scrutiny, easily reversible): record as `agentflow_output/NOTES.md (§ Decisions)` with `decision_type: two-way`.
    - One-way (data model, public API, hosting, licence, irreversible migrations): record options, trade-offs, and exit cost; status stays `proposed` until the owner approves.
 6. **Create design artifacts only on demand.** UX flows, data model, API contract, CI, observability are produced only when a ticket or profile calls for them — never speculatively.
 7. **Record the choice** as a decision record and link it from the ticket before implementation begins.
@@ -40,7 +40,7 @@ Enforce a mandatory simplicity gate before adding **code/infrastructure complexi
 - [ ] Every added dependency/abstraction/pattern/config has a one-line criterion-linked justification.
 - [ ] Proposal fits the Complexity Budget in `project.md`.
 - [ ] Technology choice is boring, standard, and user-approved.
-- [ ] Decision recorded as `decisions/D-<id>.md`; one-way decisions approved before proceeding.
+- [ ] Decision recorded as `agentflow_output/NOTES.md (§ Decisions)`; one-way decisions approved before proceeding.
 - [ ] No design artifacts created without a ticket or profile calling for them.
 
 ## Anti-Patterns

@@ -2,7 +2,8 @@
 @AGENTS.md
 
 ## Claude Code — Agentflow Wiring
-- Commands live in `.agentflow/commands/<name>.md`; optionally mirror them into `.claude/commands/` for native slash commands. Type `/af-*` and follow the referenced command file.
+- Command routing lives in `.agentflow/workflow-map.md` (single source of truth); the 8 core `/af-*` slash commands are generated in `.agents/skills/af-*`.
+- Outputs live in `agentflow_output/` (`ACTIVE.md`, `ARCHIVE.md`, `NOTES.md`) and the dashboard is `report.html` at project root.
 - Skills live in `.agentflow/skills/<name>/SKILL.md`; load on demand as the router (`using-agentflow`) directs.
 - Path-scoped rules are supported via `.claude/rules/*.md` (optional `paths:` front matter) if you want extra enforcement reminders.
 

@@ -17,7 +17,7 @@ Self-review is necessary but not sufficient. This skill produces an independent 
 ## Inputs
 - Completed ticket with acceptance criteria.
 - Edit Manifest and baseline.
-- Verification records (`verifications/V-<id>.md`) and evidence (`evidence/<ticket>/`).
+- Verification records (`agentflow_output/ACTIVE.md (inline verification)`) and evidence (`evidence/<ticket>/`).
 - Self-review event from `events/`.
 
 ## Steps
@@ -25,7 +25,7 @@ Self-review is necessary but not sufficient. This skill produces an independent 
 2. **Select the reviewer:** One of — a different agent, a fresh session with no conversation history, or a human. Record which kind as `reviewer_type: agent | human | fresh-session` in the review record.
 3. **Check escalation rules:** If the ticket is priority `must`, or the diff touches protected paths, the owner may require `reviewer_type: human`. Do not downgrade this unilaterally.
 4. **Reviewer re-runs verification:** The reviewer re-executes the verification commands from the ticket instead of trusting pasted output. If a command cannot be re-run, the reviewer marks that criterion `unverified` — never `pass` on trust.
-5. **Write findings to `reviews/R-<id>.md`:** Each finding gets a severity (`blocking`, `major`, `minor`). Record `verdict: approved` or `changes-requested` and `findings_count`.
+5. **Write findings to `agentflow_output/ACTIVE.md (inline review)`:** Each finding gets a severity (`blocking`, `major`, `minor`). Record `verdict: approved` or `changes-requested` and `findings_count`.
 6. **Act on the verdict:**
    - `changes-requested` with blocking findings: STOP. Fix via the normal ticket flow, then re-review. Blocking findings stop done.
    - Major/minor findings: fix and log; re-review only if the diff changes materially.
@@ -35,7 +35,7 @@ Self-review is necessary but not sufficient. This skill produces an independent 
 - [ ] Packet contains ticket, criteria, manifest, diff, evidence — nothing else.
 - [ ] `reviewer_type` recorded (agent / human / fresh-session).
 - [ ] Reviewer re-ran verification commands or marked criteria `unverified`.
-- [ ] Findings written to `reviews/R-<id>.md` with severity.
+- [ ] Findings written to `agentflow_output/ACTIVE.md (inline review)` with severity.
 - [ ] Blocking findings resolved and re-reviewed before done.
 - [ ] Review verdict event logged with `/af-log`.
 

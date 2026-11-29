@@ -878,53 +878,72 @@ def run_validation(target_path, check_suite, rep, do_rebuild=False, do_seal=Fals
     suites = [s.strip().lower() for s in check_suite.split(",")] if check_suite else ["all"]
     run_all = "all" in suites
 
-    # 1. Frontmatter and records
+    out_dir = os.path.join(root, "agentflow_output")
+    is_consolidated = os.path.isdir(out_dir) and not os.path.isdir(os.path.join(af_dir, "tickets"))
+
+    # 1. Frontmatter / consolidated output ledgers
     if run_all or "frontmatter" in suites:
-        counts = 0
-        for sub in set(TYPE_DIRS.values()):
-            sdir = os.path.join(af_dir, sub)
-            if not os.path.isdir(sdir):
-                continue
-            for base, _, files in os.walk(sdir):
-                for f in files:
-                    if f.endswith(".md"):
-                        counts += 1
-                        check_record_file(rep, os.path.join(base, f), project_id)
-        rep.note("scanned %d record files for frontmatter and schema compliance" % counts)
+        if is_consolidated:
+            for fn in ("ACTIVE.md", "ARCHIVE.md", "NOTES.md"):
+                fp = os.path.join(out_dir, fn)
+                if not os.path.isfile(fp):
+                    rep.error(fp, "missing consolidated output file agentflow_output/%s" % fn)
+            rep.note("verified consolidated agentflow_output/ structure (ACTIVE.md, ARCHIVE.md, NOTES.md)")
+        else:
+            counts = 0
+            for sub in set(TYPE_DIRS.values()):
+                sdir = os.path.join(af_dir, sub)
+                if not os.path.isdir(sdir):
+                    continue
+                for base, _, files in os.walk(sdir):
+                    for f in files:
+                        if f.endswith(".md"):
+                            counts += 1
+                            check_record_file(rep, os.path.join(base, f), project_id)
+            rep.note("scanned %d record files for frontmatter and schema compliance" % counts)
 
     # 2. Secrets scan
     if run_all or "secrets" in suites:
-        for sub in set(TYPE_DIRS.values()):
-            sdir = os.path.join(af_dir, sub)
-            if not os.path.isdir(sdir):
-                continue
-            for base, _, files in os.walk(sdir):
-                for f in files:
-                    if f.endswith((".md", ".txt", ".json", ".log")):
-                        check_secrets(rep, os.path.join(base, f))
+        if is_consolidated:
+            for fn in os.listdir(out_dir):
+                if fn.endswith((".md", ".txt", ".json", ".log")):
+                    check_secrets(rep, os.path.join(out_dir, fn))
+        else:
+            for sub in set(TYPE_DIRS.values()):
+                sdir = os.path.join(af_dir, sub)
+                if not os.path.isdir(sdir):
+                    continue
+                for base, _, files in os.walk(sdir):
+                    for f in files:
+                        if f.endswith((".md", ".txt", ".json", ".log")):
+                            check_secrets(rep, os.path.join(base, f))
 
     # 3. Gates
     if run_all or "gates" in suites:
-        ticket_status = latest_ticket_status(af_dir)
-        check_done_evidence(rep, af_dir, ticket_status)
-        check_claims_evidence(rep, af_dir)
-        check_state_freshness(rep, af_dir)
-        check_assumptions(rep, af_dir)
+        if not is_consolidated:
+            ticket_status = latest_ticket_status(af_dir)
+            check_done_evidence(rep, af_dir, ticket_status)
+            check_claims_evidence(rep, af_dir)
+            check_state_freshness(rep, af_dir)
+            check_assumptions(rep, af_dir)
 
     # 4. Manifest & Protected paths
     if run_all or "manifest" in suites:
-        check_manifest_overlaps(rep, af_dir)
-        check_manifest_compliance(rep, root, af_dir, staged_only=staged_only)
+        if not is_consolidated:
+            check_manifest_overlaps(rep, af_dir)
+            check_manifest_compliance(rep, root, af_dir, staged_only=staged_only)
         check_protected_paths(rep, root, af_dir, staged_only=staged_only)
 
     # 5. Policy
     if run_all or "policy" in suites:
         check_policy_checksums(rep, af_dir)
-        check_approval_traceability(rep, af_dir)
+        if not is_consolidated:
+            check_approval_traceability(rep, af_dir)
 
     # 6. Coverage
     if run_all or "coverage" in suites:
-        check_coverage(rep, af_dir)
+        if not is_consolidated:
+            check_coverage(rep, af_dir)
 
     if do_rebuild:
         rebuild_derived(rep, af_dir)

@@ -16,13 +16,13 @@ Scaffolding and generators blast files into the repo faster than a manifest norm
 
 ## Inputs
 - The exact generator command with its arguments and flags.
-- Approved stack decision `decisions/D-<id>.md`.
+- Approved stack decision `agentflow_output/NOTES.md (§ Decisions)`.
 - Environment facts `environment/<fact>.md`.
-- Dependency vetting results `verifications/V-<id>.md` for packages the generator installs.
+- Dependency vetting results `agentflow_output/ACTIVE.md (inline verification)` for packages the generator installs.
 
 ## Steps
 1. **Dry-run the generator first** if it supports it, or list its expected output from its docs.
-2. **Write a SCAFFOLD MANIFEST** `manifests/T-<id>.md` listing:
+2. **Write a SCAFFOLD MANIFEST** `agentflow_output/ACTIVE.md (inline manifest)` listing:
    - The generator command, verbatim, with all flags.
    - Every file the generator will create or modify.
    - `edit_budget` sized for the full generator output.
@@ -32,7 +32,7 @@ Scaffolding and generators blast files into the repo faster than a manifest norm
 6. **Diff the output against the manifest.** `git status` / `git diff` plus the lockfile diff.
 7. **Revert unlisted files** immediately. If the generator created something not on the manifest, remove it or run `/af-revert-unverified` and re-plan.
 8. **Check the lockfile diff** contains only the approved package and its transitive changes. Anything else is a red flag — investigate and revert.
-9. **Record verification** `verifications/V-<id>.md` and the diff event, then run `/af-diff-check` before done.
+9. **Record verification** `agentflow_output/ACTIVE.md (inline verification)` and the diff event, then run `/af-diff-check` before done.
 
 ## Checklist
 - [ ] Scaffold manifest written with generator command and full file list.

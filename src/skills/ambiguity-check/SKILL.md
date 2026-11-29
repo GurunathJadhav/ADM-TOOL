@@ -16,8 +16,8 @@ Scan requirement text and user messages for vague, unmeasurable language and con
 - `/af-ask` answers arrive and must be checked for new vagueness.
 
 ## Inputs
-- Requirement text from `requirements/REQ-<id>.md`.
-- Verbatim user answers from `questions/Q-<id>.md`.
+- Requirement text from `agentflow_output/NOTES.md (§ Requirements)`.
+- Verbatim user answers from `agentflow_output/NOTES.md (§ Questions)`.
 - Draft acceptance criteria before ticket creation.
 
 ## Steps

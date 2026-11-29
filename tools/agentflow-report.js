@@ -331,8 +331,24 @@ function collectProjectData(targetRoot) {
     }
   }
 
-  // Requirements & MVPs
+  // Requirements & MVPs (from NOTES.md if present, plus legacy requirements/)
   const requirements = [];
+  const outDir = path.join(targetRoot, "agentflow_output");
+  const notesPath = path.join(outDir, "NOTES.md");
+  if (fs.existsSync(notesPath)) {
+    const notesRaw = stripBom(fs.readFileSync(notesPath, "utf8"));
+    const reqRe = /<!--\s*id:\s*(REQ-[^\s|]+)\s*\|\s*priority:\s*([^\s|]+)\s*\|\s*status:\s*([^\s|]+)\s*(?:\|\s*ts:\s*([^\s>]+))?\s*-->\s*\r?\n-\s*\*\*[^*]+:\*\*\s*(.+)/g;
+    let rm;
+    while ((rm = reqRe.exec(notesRaw)) !== null) {
+      requirements.push({
+        id: rm[1],
+        title: rm[5].trim().slice(0, 100),
+        moscow: String(rm[2] || "must").toLowerCase(),
+        status: String(rm[3] || "baselined").toLowerCase(),
+        mvp: null,
+      });
+    }
+  }
   for (const f of listMd(path.join(afDir, "requirements"))) {
     const { meta } = parseFrontMatter(f.path);
     requirements.push({
@@ -344,8 +360,80 @@ function collectProjectData(targetRoot) {
     });
   }
 
-  // Tickets / User Stories
+  // Tickets / User Stories (from agentflow_output/ACTIVE.md + ARCHIVE.md, plus legacy tickets/)
   const tickets = [];
+  const activePath = path.join(outDir, "ACTIVE.md");
+  if (fs.existsSync(activePath)) {
+    const actRaw = stripBom(fs.readFileSync(activePath, "utf8"));
+    const actRe = /<!--\s*id:\s*(T-[^\s|]+)\s*\|\s*status:\s*([^\s|]+)\s*\|\s*ts:\s*([^\s>]+)\s*-->\s*\r?\n###\s*[^:]+:\s*(.+)\r?\n([\s\S]*?)(?=\r?\n<!--\s*id:|\r?\n## |$)/g;
+    let am;
+    while ((am = actRe.exec(actRaw)) !== null) {
+      const id = am[1];
+      const status = am[2].toLowerCase();
+      const title = am[4].trim();
+      const block = am[5];
+      const laneM = block.match(/\*\*Lane:\*\*\s*([^\s|]+)/i);
+      const prioM = block.match(/\*\*Priority:\*\*\s*([^\s|]+)/i);
+      const sizeM = block.match(/\*\*Size:\*\*\s*([^\s|]+)/i);
+      const size = sizeM ? sizeM[1].toUpperCase() : "M";
+      const moscow = prioM ? prioM[1].toLowerCase() : "must";
+      const estMin = SIZE_BASELINE_MIN[size] || 45;
+      tickets.push({
+        id,
+        title,
+        status,
+        size,
+        moscow,
+        type: "story",
+        lane: laneM ? laneM[1].toLowerCase() : "standard",
+        mvp: moscow === "must" ? "MVP 1 · Core" : moscow === "should" ? "MVP 2 · Enhancements" : "MVP 3 · Future / Nice-to-Have",
+        estMin,
+        estSource: "size-baseline",
+        actualMin: null,
+        actualSource: "none",
+        actualTokens: null,
+        retries: 0,
+        reopens: 0,
+        verifPass: (block.match(/✅/g) || []).length,
+        verifFail: (block.match(/❌/g) || []).length,
+        reviewVerdict: (block.match(/\*\*Review:\*\*\s*([^\s,]+)/i) || [])[1] || "pending",
+      });
+    }
+  }
+  const archivePath = path.join(outDir, "ARCHIVE.md");
+  if (fs.existsSync(archivePath)) {
+    const archRaw = stripBom(fs.readFileSync(archivePath, "utf8"));
+    const rowRe = /^\|\s*(T-[^\s|]+)\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*([^|]+)\|\s*([^|]+)\|/gm;
+    let rm;
+    while ((rm = rowRe.exec(archRaw)) !== null) {
+      const id = rm[1].trim();
+      const title = rm[2].trim();
+      const actualStr = rm[4].trim();
+      const rev = rm[5].trim();
+      const minM = actualStr.match(/(\d+)\s*m/i);
+      const tokM = actualStr.match(/~?([\d.]+)\s*k/i);
+      tickets.push({
+        id,
+        title,
+        status: "done",
+        size: "M",
+        moscow: "must",
+        type: "story",
+        lane: "standard",
+        mvp: "MVP 1 · Core",
+        estMin: 45,
+        estSource: "size-baseline",
+        actualMin: minM ? Number(minM[1]) : null,
+        actualSource: minM ? "explicit" : "none",
+        actualTokens: tokM ? Math.round(Number(tokM[1]) * 1000) : null,
+        retries: 0,
+        reopens: 0,
+        verifPass: 1,
+        verifFail: 0,
+        reviewVerdict: rev || "approved",
+      });
+    }
+  }
   for (const f of listMd(path.join(afDir, "tickets"))) {
     const { meta } = parseFrontMatter(f.path);
     const id = String(meta.id || f.name.replace(/\.md$/, ""));
@@ -1212,7 +1300,7 @@ function generateReport(targetRoot, outPath) {
   const resolved = path.resolve(targetRoot);
   const data = collectProjectData(resolved);
   const html = renderHtml(data);
-  const dest = outPath ? path.resolve(outPath) : path.join(resolved, ".agentflow", "report.html");
+  const dest = outPath ? path.resolve(outPath) : path.join(resolved, "report.html");
   fs.writeFileSync(dest, html, "utf8");
   return { outFile: dest, data };
 }
