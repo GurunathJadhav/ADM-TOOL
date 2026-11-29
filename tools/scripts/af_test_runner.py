@@ -39,7 +39,16 @@ def detect_lang(root, out_path=None):
     return "python"
 
 
-def extract_criteria(ticket_path):
+def extract_criteria(ticket_path, full_tid=None):
+    if full_tid and os.path.basename(ticket_path) == "ACTIVE.md":
+        with open(ticket_path, "r", encoding="utf-8-sig", errors="replace") as fh:
+            txt = fh.read()
+        pat = re.compile(rf"<!--\s*id:\s*{re.escape(full_tid)}\s*\|[^>]*-->([\s\S]*?)(?=\r?\n<!--\s*id:|\r?\n## |\Z)")
+        m = pat.search(txt)
+        if m:
+            acs = re.findall(r"^- (AC\d+:\s*[⬜✅❌]?\s*.+)$", m.group(1), re.M)
+            if acs:
+                return [re.sub(r"^(AC\d+:\s*)[⬜✅❌]\s*", r"\1", a).strip() for a in acs]
     _, body = af_records.parse_front_matter(ticket_path)
     headings = re.findall(r"^###\s+(.+)$", body, re.M)
     return headings or ["Criterion 1 — Core behavior works end to end"]
@@ -58,7 +67,7 @@ def cmd_scaffold(af_dir, args):
         return
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    criteria = extract_criteria(tpath)
+    criteria = extract_criteria(tpath, full_tid)
     lang = args.lang or detect_lang(root, out_path)
 
     if lang == "python":
@@ -108,6 +117,23 @@ def cmd_verify(af_dir, args):
             all_ok = False
 
     slug = re.sub(r"[^a-z0-9]+", "-", (args.slug or args.criterion or "verify").lower()).strip("-")[:32] or "verify"
+    result_str = "pass" if all_ok else "fail"
+    if af_records.is_consolidated(af_dir):
+        mark = "✅" if all_ok else "❌"
+        cmd_str = " ; ".join(args.cmd)
+        vline = f"- **Verify ({args.criterion}):** {mark} {result_str.upper()} (`{cmd_str}`, {ts})"
+        def _add_verif(blk):
+            if all_ok and args.criterion.upper().startswith("AC"):
+                blk = re.sub(rf"^(- {re.escape(args.criterion)}:\s*)⬜", rf"\g<1>✅", blk, flags=re.M)
+            return blk.rstrip() + "\n" + vline + "\n"
+        af_records.update_active_ticket_block(af_dir, full_tid, _add_verif)
+        if all_ok:
+            af_records.rebuild_state(af_dir, unverified="none", next_action="/af-diff-check or next slice")
+        else:
+            af_records.rebuild_state(af_dir, unverified=slug, next_action=f"Fix failing check ({args.criterion}) and re-run verify")
+        print(json.dumps({"ticket": full_tid, "criterion": args.criterion, "result": result_str, "file": "agentflow_output/ACTIVE.md"}))
+        sys.exit(0 if all_ok else 1)
+
     ev_dir = os.path.join(af_dir, "evidence", full_tid)
     os.makedirs(ev_dir, exist_ok=True)
     ev_rel = f".agentflow/evidence/{full_tid}/{slug}.md"
@@ -147,7 +173,7 @@ def cmd_verify(af_dir, args):
 def _match_manifest(rel_path, patterns):
     import fnmatch
     norm = rel_path.replace("\\", "/")
-    if norm.startswith(".agentflow/"):
+    if norm.startswith((".agentflow/", "agentflow_output/")) or norm == "report.html":
         return True
     for pat in patterns:
         p = str(pat or "").strip().replace("\\", "/")
@@ -168,6 +194,16 @@ def cmd_diff_check(af_dir, args):
 
     # Load manifest patterns for ticket
     allowed = []
+    if af_records.is_consolidated(af_dir):
+        act_path = os.path.join(af_records.resolve_output_dir(af_dir), "ACTIVE.md")
+        if os.path.isfile(act_path):
+            with open(act_path, "r", encoding="utf-8-sig", errors="replace") as fh:
+                txt = fh.read()
+            m = re.search(rf"<!--\s*id:\s*{re.escape(full_tid)}\s*\|[^>]*-->([\s\S]*?)(?=\r?\n<!--\s*id:|\r?\n## |\Z)", txt)
+            if m:
+                mm = re.search(r"^- \*\*Manifest:\*\*\s*([^|\r\n]+)", m.group(1), re.M)
+                if mm:
+                    allowed.extend([p.strip().strip("`") for p in mm.group(1).split(",") if p.strip()])
     mdir = os.path.join(af_dir, "manifests")
     if os.path.isdir(mdir):
         for fn in sorted(os.listdir(mdir)):
@@ -210,6 +246,14 @@ def cmd_diff_check(af_dir, args):
             issues.append(f"Debug statement left in diff: {line[:80]}")
 
     passed = (len(off_manifest) == 0 and len(issues) == 0)
+    res_str = "pass" if passed else "fail"
+    if af_records.is_consolidated(af_dir):
+        mark = "✅" if passed else "❌"
+        dline = f"- **DiffCheck:** {mark} {res_str.upper()} (changed={len(changed)}, off_manifest={len(off_manifest)}, issues={len(issues)}, {ts})"
+        af_records.update_active_ticket_block(af_dir, full_tid, lambda b: b.rstrip() + "\n" + dline + "\n")
+        print(json.dumps({"ticket": full_tid, "result": res_str, "off_manifest": off_manifest, "issues": issues, "file": "agentflow_output/ACTIVE.md"}))
+        sys.exit(0 if passed else 1)
+
     ev_dir = os.path.join(af_dir, "evidence", full_tid)
     os.makedirs(ev_dir, exist_ok=True)
     ev_rel = f".agentflow/evidence/{full_tid}/diff-check.md"
@@ -298,6 +342,14 @@ def cmd_smoke(af_dir, args):
                 except Exception:
                     pass
             notes.append("Stopped server cleanly")
+
+    res_str = "pass" if passed else "fail"
+    if af_records.is_consolidated(af_dir):
+        mark = "✅" if passed else "❌"
+        sline = f"- **Smoke:** {mark} {res_str.upper()} ({'; '.join(notes[:3])}, {ts})"
+        af_records.update_active_ticket_block(af_dir, full_tid, lambda b: b.rstrip() + "\n" + sline + "\n")
+        print(json.dumps({"ticket": full_tid, "result": res_str, "notes": notes, "file": "agentflow_output/ACTIVE.md"}))
+        sys.exit(0 if passed else 1)
 
     ev_dir = os.path.join(af_dir, "evidence", full_tid)
     os.makedirs(ev_dir, exist_ok=True)
